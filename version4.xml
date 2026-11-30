@@ -491,6 +491,13 @@
         <exclude path="src/cuda/*" />
       </coverage>
 
+      <warnings>
+        <known path="include/bitcoin/system/impl/endian/unsafe.ipp" flag="Warray-bounds=" />
+        <known path="src/crypto/secp256k1/interface.cpp" flag="Wstringop-overflow=" />
+        <known path="src/unicode/utf8_everywhere/environment.cpp" flag="Wstringop-overflow=" />
+        <known path="test/crypto/xsalsa20_poly1305.cpp" flag="Wstringop-overflow=" />
+      </warnings>
+
       <entry image="windows-latest" platform="x64" version="vs2026" tests="*">
         <job name="msvc" configuration="StaticRelease" />
         <job name="msvc" configuration="StaticDebug" gate="true" />
