@@ -3039,28 +3039,28 @@
 
       <entry>
         <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
         <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <!-- freebsd x86_64 (cross compiled) -->
@@ -5147,6 +5147,10 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
       <file source="github/version4/%repository%/workflows/distribute.yml" destination=".github/workflows" optional="true" />
       <file source="github/version4/%repository%/workflows/package-release.yml" destination=".github/workflows" optional="true" />
     </template>
+
+    <template name="guix-verified-build.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="guix-ensure-toolchain.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="guix-ensure-sdk.yml.gsl" path="yml" outpath=".github/workflows" />
 
     <!-- vscode -->
     <template name="code-workspace.gsl" path="vscode" outpath="builds/vscode" />

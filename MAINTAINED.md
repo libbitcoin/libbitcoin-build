@@ -103,6 +103,15 @@ The following files are generated or copied by `libbitcoin-build` from `version4
 ## .github/workflows/double-build.yml:
 * [libbitcoin-server/double-build.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/double-build.yml)
 
+## .github/workflows/guix-ensure-sdk.yml:
+* [libbitcoin-server/guix-ensure-sdk.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/guix-ensure-sdk.yml)
+
+## .github/workflows/guix-ensure-toolchain.yml:
+* [libbitcoin-server/guix-ensure-toolchain.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/guix-ensure-toolchain.yml)
+
+## .github/workflows/guix-verified-build.yml:
+* [libbitcoin-server/guix-verified-build.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/guix-verified-build.yml)
+
 ## .github/workflows/manual-release.yml:
 * [libbitcoin-server/manual-release.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/manual-release.yml)
 

@@ -1,0 +1,561 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin guix-verified-build.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../templates/yml/base_ci_workflow.yml.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_guix_verified_build_yml(configuration)
+    define my.configuration = generate_guix_verified_build_yml.configuration
+    define my.filename = "guix-verified-build.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            new dependencies as _dependencies
+                release_dependencies(_dependencies, _repository, my.configuration)
+                emit_guix_verified_build_yml(my.template, my.configuration, _repository, _dependencies)
+            endnew
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_guix_verified_build_yml(meta, configuration, repository, dependencies)
+.   define my.meta = emit_guix_verified_build_yml.meta
+.   define my.configuration = emit_guix_verified_build_yml.configuration
+.   define my.repository = emit_guix_verified_build_yml.repository
+.   define my.dependencies = emit_guix_verified_build_yml.dependencies
+.   define my.self = short_name(my.repository.name)
+.   define my.choice = "\n          - "
+.
+.   copyleft(my.repository.name)
+
+name: Guix Verified Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      basename:
+        description: "Artifact / binary basename (e.g. $(first_release_basename(my.repository)))."
+        required: true
+        type: string
+
+      host:
+        description: "Guix host triplet."
+        required: true
+        type: choice
+        options:
+          - $(delimit(release_hosts(my.repository), my.choice))
+
+      toolchain:
+        description: "Toolchain name used for the cache key."
+        required: true
+        type: choice
+        options:
+          - $(delimit(release_toolchains(my.repository), my.choice))
+
+      image-a:
+        description: "Runner image for builder A."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-latest
+          - windows-latest
+
+      image-b:
+        description: "Runner image for builder B."
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macos-latest
+          - windows-latest
+
+      flags:
+        description: "Compiler flags (e.g. -march=x86-64 -mtune=generic)."
+        required: false
+        type: string
+
+      linkflags:
+        description: "Linker flags."
+        required: false
+        type: string
+
+      options:
+        description: "CMake/configure options (e.g. -Denable-avx2=ON)."
+        required: false
+        type: string
+
+      sdk:
+        description: "SDK kind to fetch. Leave empty if none."
+        required: false
+        type: choice
+        options:
+          - ""
+.   if !is_empty(release_sdks(my.repository))
+          - $(delimit(release_sdks(my.repository), my.choice))
+.   endif
+
+      project:
+        description: "Project name override (default: empty → $(my.repository.name))."
+        required: false
+        type: string
+
+      program:
+        description: "Program name override (used for selector builds)."
+        required: false
+        type: string
+
+      deployment-target:
+        description: "macOS deployment target (e.g. 13.3)."
+        required: false
+        type: string
+
+      include-symbols:
+        description: "Whether to retain and upload debug symbols."
+        required: false
+        type: boolean
+        default: true
+
+.   for my.dependencies.dependency as _dependency by _dependency.name
+      ref-$(short_name(_dependency.name)):
+        description: "$(_dependency.name) branch, tag, or commit."
+        required: true
+        type: string
+.   endfor
+
+      skip-resolve:
+        description: "Skip resolve job; treat ref-* as trusted SHAs."
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-toolchain:
+        description: "Skip ensure-toolchain; require cache hit."
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-sdk:
+        description: "Skip ensure-sdk; require SDK cache hit."
+        type: boolean
+        required: false
+        default: false
+
+  workflow_call:
+    inputs:
+      basename:
+        type: string
+        required: true
+      host:
+        type: string
+        required: true
+      toolchain:
+        type: string
+        required: true
+      image-a:
+        type: string
+        required: true
+      image-b:
+        type: string
+        required: true
+      flags:
+        type: string
+        required: false
+      linkflags:
+        type: string
+        required: false
+      options:
+        type: string
+        required: false
+      sdk:
+        type: string
+        required: false
+      project:
+        type: string
+        required: false
+      program:
+        type: string
+        required: false
+      deployment-target:
+        type: string
+        required: false
+      include-symbols:
+        type: boolean
+        required: false
+        default: true
+.   for my.dependencies.dependency as _dependency by _dependency.name
+      ref-$(short_name(_dependency.name)):
+        type: string
+        required: true
+.   endfor
+      skip-resolve:
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-toolchain:
+        type: boolean
+        required: false
+        default: false
+      skip-ensure-sdk:
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+
+  resolve:
+    if: ${{ !inputs.skip-resolve }}
+    runs-on: ubuntu-24.04
+    outputs:
+.   for my.dependencies.dependency as _dependency by _dependency.ordinal
+.       define my.name = short_name(_dependency.name)
+      $(my.name): ${{ steps.resolve.outputs.$(my.name) }}
+.   endfor
+    steps:
+      - name: Resolve commits
+        id: resolve
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+.   for my.dependencies.dependency as _dependency by _dependency.ordinal
+.       define my.name = short_name(_dependency.name)
+          REF_$(my.name): ${{ inputs.ref-$(my.name) }}
+.   endfor
+        run: |
+          for REPO in $(short_names(my.dependencies)); do
+            NAME="REF_${REPO}"
+            REF="${!NAME}"
+            if [[ -z "${REF}" ]]; then
+              echo "No ref supplied for libbitcoin-${REPO}."
+              exit 1
+            fi
+
+            REFS=\$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \\
+              "refs/heads/${REF}" "refs/tags/${REF}" "refs/tags/${REF}^{}" 2>/dev/null || true)
+
+            SHA=\$(echo "${REFS}" | awk '/\\^\\{\\}$/ { print $1 }')
+            SHA=${SHA:-\$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+
+            if [[ -z "${SHA}" ]]; then
+              if [[ "${REF}" =~ ^[0-9a-f]{40}$ ]]; then
+                SHA="${REF}"
+              else
+                echo "libbitcoin-${REPO} has no branch, tag, or commit '${REF}'."
+                exit 1
+              fi
+            fi
+
+            echo "libbitcoin-${REPO} ${REF} ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+          done
+
+  ensure-toolchain:
+    needs: [resolve]
+    if: ${{ !inputs.skip-ensure-toolchain && (inputs.skip-resolve || needs.resolve.result == 'success') }}
+    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    with:
+      host: ${{ inputs.host }}
+      toolchain: ${{ inputs.toolchain }}
+      runner: ${{ inputs.image-a }}
+      definition-repository: $(my.repository.name)
+      ref: ${{ inputs.skip-resolve && inputs.ref-$(my.self) || needs.resolve.outputs.$(my.self) }}
+
+  ensure-sdk:
+    needs: [resolve]
+    if: ${{ !inputs.skip-ensure-sdk && inputs.sdk != '' && (inputs.skip-resolve || needs.resolve.result == 'success') }}
+    uses: ./.github/workflows/guix-ensure-sdk.yml
+    with:
+      sdk: ${{ inputs.sdk }}
+      definition-repository: $(my.repository.name)
+      ref: ${{ inputs.skip-resolve && inputs.ref-$(my.self) || needs.resolve.outputs.$(my.self) }}
+
+  build:
+    needs: [resolve, ensure-toolchain, ensure-sdk]
+    if: >
+      always() &&
+      (inputs.skip-resolve || needs.resolve.result == 'success') &&
+      (inputs.skip-ensure-toolchain || needs.ensure-toolchain.result == 'success') &&
+      (inputs.skip-ensure-sdk || needs.ensure-sdk.result == 'success' || needs.ensure-sdk.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        builder: [a, b]
+    runs-on: ${{ matrix.builder == 'a' && inputs.image-a || inputs.image-b }}
+    timeout-minutes: 360
+    steps:
+.   for my.dependencies.dependency as _dependency by 0 - _dependency.ordinal
+.       define my.name = short_name(_dependency.name)
+      - name: Checkout $(_dependency.name)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          path: "src/$(_dependency.name)"
+          ref: ${{ inputs.skip-resolve && inputs.ref-$(my.name) || needs.resolve.outputs.$(my.name) }}
+          repository: ${{ github.repository_owner }}/$(_dependency.name)
+
+.   endfor
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          ref: ${{ inputs.skip-resolve && inputs.ref-$(my.self) || needs.resolve.outputs.$(my.self) }}
+          repository: ${{ github.repository_owner }}/$(my.repository.name)
+          sparse-checkout: |
+            .github/actions
+            .github/guix
+
+      - name: Restore toolchain
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+          fail-on-cache-miss: true
+
+      - name: Setup Guix
+        uses: ./.definition/.github/actions/setup-guix
+        with:
+          cache: guix-cache
+
+      - name: Restore SDK
+        if: inputs.sdk != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sdk-cache
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: ${{ inputs.skip-ensure-sdk }}
+
+      - name: Unpack SDK
+        if: inputs.sdk != ''
+        shell: bash
+        run: |
+          mkdir -p sdk
+          zstd -dc sdk-cache/sdk.tar.zst | tar -x -C sdk
+          echo "SDK=\$(realpath "sdk/\$(ls sdk)")" >> "$GITHUB_ENV"
+          cat sdk-cache/sdk.txt
+
+      - name: Build
+        shell: bash
+        env:
+          HOST: ${{ inputs.host }}
+          BASENAME: ${{ inputs.basename }}
+          PROJECT: ${{ inputs.project }}
+          PROGRAM: ${{ inputs.program }}
+          FLAGS: ${{ inputs.flags }}
+          LINKFLAGS: ${{ inputs.linkflags }}
+          OPTIONS: ${{ inputs.options }}
+          DEPLOYMENT_TARGET: ${{ inputs.deployment-target }}
+        run: |
+          bash .definition/.github/guix/guix-build.sh src build
+          mkdir candidate
+          cp "build/\$(awk 'NR == 1 { print $2 }' build/SHA256SUMS)" candidate/
+          if [[ "${{ inputs.include-symbols }}" == "true" ]]; then
+            mkdir symbols
+            cp "build/\$(awk 'NR == 2 { print $2 }' build/SHA256SUMS)" symbols/
+          fi
+
+      - name: Display binary information
+        if: ${{ (runner.arch == 'X64' && inputs.host == 'x86_64-linux-gnu') || (runner.arch == 'ARM64' && inputs.host == 'aarch64-linux-gnu') }}
+        continue-on-error: true
+        shell: bash
+        working-directory: candidate
+        run: |
+          ./${{ inputs.basename }} --version
+          ./${{ inputs.basename }} --hardware
+
+      - name: Display linkage
+        shell: bash
+        working-directory: candidate
+        run: |
+          file *
+          if [[ "${{ inputs.host }}" == *-linux-gnu ]]; then
+            readelf -d * | grep -E 'NEEDED|RPATH|RUNPATH|SONAME' || echo "(none)"
+            readelf -V --wide * | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+          fi
+
+      - name: Record build
+        shell: bash
+        run: |
+          mkdir output
+          cp candidate/* output/
+          if [[ "${{ inputs.include-symbols }}" == "true" && -d symbols ]]; then
+            cp symbols/* output/
+          fi
+          {
+            echo "image: ${ImageOS} ${ImageVersion} ${RUNNER_ARCH}"
+            echo "guix: \$(grep -o 'commit "[0-9a-f]*"' .definition/.github/guix/channels.scm)"
+            echo "host: ${{ inputs.host }}"
+            if [[ -f sdk-cache/sdk.txt ]]; then cat sdk-cache/sdk.txt; fi
+            echo "include-symbols: ${{ inputs.include-symbols }}"
+          } | tee output/toolchain.txt
+          cd output
+          FILES=\$(ls | grep -v -x toolchain.txt)
+          sha256sum ${FILES} | tee SHA256SUMS
+
+      - name: Upload temporary pair artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: double-${{ inputs.basename }}-${{ matrix.builder }}
+          path: output
+          retention-days: 1
+
+  compare:
+    needs: [resolve, build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download pair artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: double-${{ inputs.basename }}-*
+
+      - name: Compare hashes
+        id: compare
+        shell: bash
+        env:
+          BASENAME: ${{ inputs.basename }}
+        run: |
+          A="double-${BASENAME}-a"
+          B="double-${BASENAME}-b"
+
+          echo "## Comparison for ${BASENAME}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| file | builder a | builder b | status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| --- | --- | --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ ! -f "${A}/SHA256SUMS" || ! -f "${B}/SHA256SUMS" ]]; then
+            echo "::error::Missing build artifacts for ${BASENAME}"
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+            echo "Missing pair artifacts" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          join -j 2 <(sort -k2 "${A}/SHA256SUMS") <(sort -k2 "${B}/SHA256SUMS") |
+            awk '{
+              status = ($2 == $3) ? "OK" : "DIFFER";
+              printf "| %s | `%s` | `%s` | %s |\\n", $1, $2, $3, status
+            }' >> "$GITHUB_STEP_SUMMARY"
+
+          if ! cmp -s "${A}/SHA256SUMS" "${B}/SHA256SUMS"; then
+            echo "differ=true" >> "$GITHUB_OUTPUT"
+            echo "Builds differ for ${BASENAME}" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Builds are identical." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Explain differences
+        if: steps.compare.outputs.differ == 'true'
+        shell: bash
+        env:
+          BASENAME: ${{ inputs.basename }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends diffoscope-minimal binutils
+          mkdir report
+          A="double-${BASENAME}-a"
+          B="double-${BASENAME}-b"
+          for FILE in \$(cut -d' ' -f3 "${A}/SHA256SUMS"); do
+            diffoscope --max-report-size 50000000 \\
+              --text "report/${FILE}.txt" --html "report/${FILE}.html" \\
+              "${A}/${FILE}" "${B}/${FILE}" || true
+          done
+          head -c 30000 report/*.txt || true
+
+      - name: Upload diffoscope report
+        if: steps.compare.outputs.differ == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: diffoscope-${{ inputs.basename }}
+          path: report
+          retention-days: 7
+
+      - name: Upload permanent artifacts (only on match)
+        if: steps.compare.outputs.differ != 'true' && steps.compare.outputs.missing != 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ inputs.basename }}
+          path: double-${{ inputs.basename }}-a/*
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload symbols artifact (only on match and when enabled)
+        if: >
+          steps.compare.outputs.differ != 'true' &&
+          steps.compare.outputs.missing != 'true' &&
+          inputs.include-symbols == true
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: symbols-${{ inputs.basename }}
+          path: double-${{ inputs.basename }}-a/*
+          retention-days: 1
+          if-no-files-found: warn
+
+      - name: Fail on difference or missing
+        if: steps.compare.outputs.differ == 'true' || steps.compare.outputs.missing == 'true'
+        shell: bash
+        run: |
+          echo "::error::Binary comparison failed for ${{ inputs.basename }}"
+          if [[ "${{ steps.compare.outputs.missing }}" == "true" ]]; then
+            echo "::error::Build artifacts missing"
+          fi
+          if [[ "${{ steps.compare.outputs.differ }}" == "true" ]]; then
+            echo "::error::Builds differ – see diffoscope artifact and step summary"
+          fi
+          exit 1
+.endmacro # emit_guix_verified_build_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_guix_verified_build_yml(configuration)
+
+.endtemplate

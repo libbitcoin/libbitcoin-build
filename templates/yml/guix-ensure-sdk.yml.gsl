@@ -1,0 +1,159 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin guix-ensure-sdk.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../templates/yml/base_ci_workflow.yml.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_guix_ensure_sdk_yml(configuration)
+    define my.configuration = generate_guix_ensure_sdk_yml.configuration
+    define my.filename = "guix-ensure-sdk.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            emit_guix_ensure_sdk_yml(my.template, my.configuration, _repository)
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_guix_ensure_sdk_yml(meta, configuration, repository)
+.   define my.meta = emit_guix_ensure_sdk_yml.meta
+.   define my.configuration = emit_guix_ensure_sdk_yml.configuration
+.   define my.repository = emit_guix_ensure_sdk_yml.repository
+.
+.   copyleft(my.repository.name)
+
+name: Guix Ensure SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      sdk:
+        description: "SDK kind (apple | windows)"
+        required: true
+        type: choice
+        options:
+          - apple
+          - windows
+      definition-repository:
+        description: "Repository that owns the Guix definition (e.g. $(my.repository.name))."
+        type: string
+        required: true
+      ref:
+        description: "Branch, tag or commit of the definition repository."
+        type: string
+        required: true
+
+  workflow_call:
+    inputs:
+      sdk:
+        description: "SDK kind (apple | windows)"
+        type: string
+        required: true
+      definition-repository:
+        description: "Repository that owns the Guix definition (e.g. $(my.repository.name))."
+        type: string
+        required: true
+      ref:
+        description: "Branch, tag or commit of the definition repository."
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  ensure:
+
+    runs-on: ${{ inputs.sdk == 'apple' && 'macos-latest' || 'windows-latest' }}
+
+    steps:
+
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          ref: ${{ inputs.ref }}
+          repository: ${{ github.repository_owner }}/${{ inputs.definition-repository }}
+          sparse-checkout: |
+            .github/guix
+
+      - name: Restore SDK cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sdk-cache
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          enableCrossOsArchive: true
+
+      - name: Package SDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          bash .definition/.github/guix/package-sdk.sh ${{ inputs.sdk }} sdk
+          mkdir -p sdk-cache
+          # package-sdk.sh currently writes into sdk/; normalize into sdk-cache
+          # Expect sdk/sdk.tar.zst and sdk/sdk.txt (adjust if layout differs)
+          cp -a sdk/. sdk-cache/
+
+      - name: Save SDK cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sdk-cache
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          enableCrossOsArchive: true
+.endmacro # emit_guix_ensure_sdk_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_guix_ensure_sdk_yml(configuration)
+
+.endtemplate

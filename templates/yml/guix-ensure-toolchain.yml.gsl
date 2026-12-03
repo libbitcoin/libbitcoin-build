@@ -1,0 +1,160 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin guix-ensure-toolchain.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../templates/yml/base_ci_workflow.yml.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_guix_ensure_toolchain_yml(configuration)
+    define my.configuration = generate_guix_ensure_toolchain_yml.configuration
+    define my.filename = "guix-ensure-toolchain.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            emit_guix_ensure_toolchain_yml(my.template, my.configuration, _repository)
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_guix_ensure_toolchain_yml(meta, configuration, repository)
+.   define my.meta = emit_guix_ensure_toolchain_yml.meta
+.   define my.configuration = emit_guix_ensure_toolchain_yml.configuration
+.   define my.repository = emit_guix_ensure_toolchain_yml.repository
+.
+.   copyleft(my.repository.name)
+
+name: Guix Ensure Toolchain
+
+on:
+  workflow_call:
+    inputs:
+      host:
+        description: "Guix host triplet (e.g. x86_64-linux-gnu)"
+        type: string
+        required: true
+      toolchain:
+        description: "Toolchain name used in the cache key"
+        type: string
+        required: true
+      runner:
+        description: "Runner label to use for the build"
+        type: string
+        required: true
+      definition-repository:
+        description: "Repository that owns the Guix definition (e.g. $(my.repository.name))."
+        type: string
+        required: true
+      ref:
+        description: "Branch, tag or commit of the definition repository"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ensure:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 360
+    steps:
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          ref: ${{ inputs.ref }}
+          repository: ${{ github.repository_owner }}/${{ inputs.definition-repository }}
+          sparse-checkout: |
+            .github/actions
+            .github/guix
+
+      - name: Restore toolchain cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+
+      - name: Setup Guix
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: ./.definition/.github/actions/setup-guix
+
+      - name: Build toolchain
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          HOST: ${{ inputs.host }}
+        run: |
+          GUIX_DIR="\$(realpath .definition/.github/guix)"
+          ENVIRONMENT=\$(guix time-machine --channels="${GUIX_DIR}/channels.scm" -- \\
+            shell --no-grafts --load-path="${GUIX_DIR}" --manifest="${GUIX_DIR}/manifest.scm" -- \\
+            printenv GUIX_ENVIRONMENT)
+          INFERIOR=\$(find "/var/guix/profiles/per-user/${USER}/inferiors" -type l | head -1)
+          mkdir -p guix-cache
+          basename "${INFERIOR}" > guix-cache/inferior-key
+          readlink -f "${INFERIOR}" > guix-cache/inferior
+          sudo guix archive --generate-key
+          cp /etc/guix/signing-key.pub guix-cache/
+          guix archive --export -r "\$(cat guix-cache/inferior)" "${ENVIRONMENT}" |
+            zstd -T0 -12 -o guix-cache/store.nar.zst
+          ls -la guix-cache
+
+      - name: Save toolchain cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: guix-cache
+          key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
+
+.endmacro # emit_guix_ensure_toolchain_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_guix_ensure_toolchain_yml(configuration)
+
+.endtemplate
