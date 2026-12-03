@@ -3247,6 +3247,47 @@
     </binary>
 
     <ci>
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static" 
+          basename="bx-linux-x64"
+          host="x86_64-linux-gnu"
+          release="true" />
+      </entry>
+
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static"
+          basename="bx-linux-arm64"
+          host="aarch64-linux-gnu"
+          release="true" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" 
+          basename="bx-macos-x64"
+          host="x86_64-apple-darwin"
+          release="true" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static"
+          basename="bx-windows-x64"
+          host="x86_64-pc-windows-msvc"
+          release="true" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static"
+          basename="bx-windows-arm64"
+          host="aarch64-pc-windows-msvc"
+          release="true" />
+      </entry>
+
       <entry image="windows-latest" platform="x64" version="vs2026" tests="*">
         <job name="msvc" configuration="StaticRelease" />
         <job name="msvc" configuration="StaticDebug" gate="true" />
