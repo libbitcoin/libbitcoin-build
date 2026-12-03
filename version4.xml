@@ -5127,7 +5127,99 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
 
     <!-- <template name="version-tag.yml.gsl" path="yml" outpath=".github/workflows" /> -->
     <!-- <template name="double-build.yml.gsl" path="yml" outpath=".github/workflows" /> -->
-    <template name="manual-release.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="manual-release.yml.gsl" path="yml" outpath=".github/workflows">
+      <file source="github/version4/%repository%/packaging/debian/control.in"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/postinst.in"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/postrm"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/prerm"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/Dockerfile"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/bs.cfg"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/entrypoint.sh"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/fetch.sh"
+        destination=".github/packaging" optional="true" />
+      <file source="github/version4/%repository%/packaging/homebrew/libbitcoin-server.rb.in"
+        destination=".github/packaging/homebrew" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/.gitignore"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/LICENSE"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/Makefile"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/icon.svg"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/instructions.md"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/package.json"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/actions/index.ts"
+        destination=".github/packaging/startos/startos/actions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/backups.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/dependencies.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/default.ts"
+        destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/translations.ts"
+        destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/index.ts"
+        destination=".github/packaging/startos/startos/i18n" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/index.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/init/index.ts"
+        destination=".github/packaging/startos/startos/init" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/interfaces.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/main.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/manifest/i18n.ts"
+        destination=".github/packaging/startos/startos/manifest" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/manifest/index.ts"
+        destination=".github/packaging/startos/startos/manifest" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/sdk.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/utils.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/versions/current.ts"
+        destination=".github/packaging/startos/startos/versions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/versions/index.ts"
+        destination=".github/packaging/startos/startos/versions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/tsconfig.json"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/bs.cfg"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.service"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.sysusers"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.tmpfiles"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/data/bs/bs.cfg"
+        destination=".github/packaging/umbrel/bitcoin-server/data/bs" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/docker-compose.yml.in"
+        destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/umbrel-app.yml.in"
+        destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
+      <file source="github/version4/%repository%/packaging/windows/bs.iss"
+        destination=".github/packaging/windows" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.installer.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.locale.en-US.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/workflows/distribute.yml"
+        destination=".github/workflows" optional="true" />
+      <file source="github/version4/%repository%/workflows/package-release.yml"
+        destination=".github/workflows" optional="true" />
+    </template>
+
     <template name="guix-verified-build.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="guix-ensure-toolchain.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="guix-ensure-sdk.yml.gsl" path="yml" outpath=".github/workflows" />
@@ -5494,117 +5586,28 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
   </templates>
 
   <files name="release-workflow">
-    <file source="workflow/actions/setup-guix/action.yml"
+    <file source="workflow/version4/actions/setup-guix/action.yml"
       destination=".github/actions/setup-guix" />
-    <file source="workflow/guix/build.sh"
+    <!-- <file source="workflow/version4/actions/build-binary/action.yml"
+      destination=".github/actions/build-binary" /> -->
+    <file source="workflow/version4/guix/build.sh"
       destination=".github/guix" />
-    <file source="workflow/guix/channels.scm"
+    <file source="workflow/version4/guix/channels.scm"
       destination=".github/guix" />
-    <file source="workflow/guix/guix-build.sh"
+    <file source="workflow/version4/guix/guix-build.sh"
       destination=".github/guix" />
-    <file source="workflow/guix/manifest.scm"
+    <file source="workflow/version4/guix/manifest.scm"
       destination=".github/guix" />
-    <file source="workflow/guix/package-sdk.sh"
+    <file source="workflow/version4/guix/package-sdk.sh"
       destination=".github/guix" />
-    <file source="workflow/guix/toolchains.scm"
+    <file source="workflow/version4/guix/toolchains.scm"
       destination=".github/guix" />
-    <file source="workflow/guix/patches/gcc-remap-guix-store.patch"
+    <file source="workflow/version4/guix/patches/gcc-remap-guix-store.patch"
       destination=".github/guix/patches" />
-    <file source="workflow/guix/patches/gcc-ssa-generation.patch"
+    <file source="workflow/version4/guix/patches/gcc-ssa-generation.patch"
       destination=".github/guix/patches" />
-    <file source="workflow/guix/patches/glibc-guix-prefix.patch"
+    <file source="workflow/version4/guix/patches/glibc-guix-prefix.patch"
       destination=".github/guix/patches" />
-    <file source="workflow/actions/build-binary/action.yml"
-      destination=".github/actions/build-binary" />
-    <file source="workflow/packaging/debian/control.in"
-      destination=".github/packaging/debian" />
-    <file source="workflow/packaging/debian/postinst.in"
-      destination=".github/packaging/debian" />
-    <file source="workflow/packaging/debian/postrm"
-      destination=".github/packaging/debian" />
-    <file source="workflow/packaging/debian/prerm"
-      destination=".github/packaging/debian" />
-    <file source="workflow/packaging/docker/Dockerfile"
-      destination=".github/packaging/docker" />
-    <file source="workflow/packaging/docker/bs.cfg"
-      destination=".github/packaging/docker" />
-    <file source="workflow/packaging/docker/entrypoint.sh"
-      destination=".github/packaging/docker" />
-    <file source="workflow/packaging/fetch.sh"
-      destination=".github/packaging" />
-    <file source="workflow/packaging/homebrew/libbitcoin-server.rb.in"
-      destination=".github/packaging/homebrew" />
-    <file source="workflow/packaging/startos/.gitignore"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/LICENSE"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/Makefile"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/icon.svg"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/instructions.md"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/package.json"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/startos/startos/actions/index.ts"
-      destination=".github/packaging/startos/startos/actions" />
-    <file source="workflow/packaging/startos/startos/backups.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/dependencies.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/i18n/dictionaries/default.ts"
-      destination=".github/packaging/startos/startos/i18n/dictionaries" />
-    <file source="workflow/packaging/startos/startos/i18n/dictionaries/translations.ts"        destination=".github/packaging/startos/startos/i18n/dictionaries" />
-    <file source="workflow/packaging/startos/startos/i18n/index.ts"
-      destination=".github/packaging/startos/startos/i18n" />
-    <file source="workflow/packaging/startos/startos/index.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/init/index.ts"
-      destination=".github/packaging/startos/startos/init" />
-    <file source="workflow/packaging/startos/startos/interfaces.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/main.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/manifest/i18n.ts"
-      destination=".github/packaging/startos/startos/manifest" />
-    <file source="workflow/packaging/startos/startos/manifest/index.ts"
-      destination=".github/packaging/startos/startos/manifest" />
-    <file source="workflow/packaging/startos/startos/sdk.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/utils.ts"
-      destination=".github/packaging/startos/startos" />
-    <file source="workflow/packaging/startos/startos/versions/current.ts"
-      destination=".github/packaging/startos/startos/versions" />
-    <file source="workflow/packaging/startos/startos/versions/index.ts"
-      destination=".github/packaging/startos/startos/versions" />
-    <file source="workflow/packaging/startos/tsconfig.json"
-      destination=".github/packaging/startos" />
-    <file source="workflow/packaging/systemd/bs.cfg"
-      destination=".github/packaging/systemd" />
-    <file source="workflow/packaging/systemd/libbitcoin-server.service"
-      destination=".github/packaging/systemd" />
-    <file source="workflow/packaging/systemd/libbitcoin-server.sysusers"
-      destination=".github/packaging/systemd" />
-    <file source="workflow/packaging/systemd/libbitcoin-server.tmpfiles"
-      destination=".github/packaging/systemd" />
-    <file source="workflow/packaging/umbrel/bitcoin-server/data/bs/bs.cfg"
-      destination=".github/packaging/umbrel/bitcoin-server/data/bs" />
-    <file source="workflow/packaging/umbrel/bitcoin-server/docker-compose.yml.in"
-      destination=".github/packaging/umbrel/bitcoin-server" />
-    <file source="workflow/packaging/umbrel/bitcoin-server/umbrel-app.yml.in"
-      destination=".github/packaging/umbrel/bitcoin-server" />
-    <file source="workflow/packaging/windows/bs.iss"
-      destination=".github/packaging/windows" />
-    <file source="workflow/packaging/winget/Libbitcoin.Server.installer.yaml.in"
-      destination=".github/packaging/winget" />
-    <file source="workflow/packaging/winget/Libbitcoin.Server.locale.en-US.yaml.in"
-      destination=".github/packaging/winget" />
-    <file source="workflow/packaging/winget/Libbitcoin.Server.yaml.in"
-      destination=".github/packaging/winget" />
-    <file source="workflow/workflows/distribute.yml"
-      destination=".github/workflows" />
-    <file source="workflow/workflows/package-release.yml"
-      destination=".github/workflows" />
   </files>
 
 </configuration>

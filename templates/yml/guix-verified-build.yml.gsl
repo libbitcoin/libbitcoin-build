@@ -140,14 +140,16 @@ on:
 .   endif
 
       project:
-        description: "Project name override (default: empty → $(my.repository.name))."
+        description: "Project name override (default: $(my.repository.name))."
         required: false
         type: string
+        default: $(my.repository.name)
 
       program:
         description: "Program name override (used for selector builds)."
         required: false
         type: string
+        default: $(my.repository->binary(is_defined_positive(this, "install"), this).output)
 
       deployment-target:
         description: "macOS deployment target (e.g. 13.3)."
@@ -215,9 +217,11 @@ on:
       project:
         type: string
         required: false
+        default: $(my.repository.name)
       program:
         type: string
         required: false
+        default: $(my.repository->binary(is_defined_positive(this, "install"), this).output)
       deployment-target:
         type: string
         required: false
@@ -392,7 +396,7 @@ jobs:
           OPTIONS: ${{ inputs.options }}
           DEPLOYMENT_TARGET: ${{ inputs.deployment-target }}
         run: |
-          bash .definition/.github/guix/guix-build.sh src build
+          bash .definition/.github/guix/guix-build.sh src build ${PROJECT} ${PROGRAM}
           mkdir candidate
           cp "build/\$(awk 'NR == 1 { print $2 }' build/SHA256SUMS)" candidate/
           if [[ "${{ inputs.include-symbols }}" == "true" ]]; then

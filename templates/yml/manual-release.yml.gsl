@@ -205,6 +205,9 @@ jobs:
       matrix:
         include:
 .   define my.label = ""
+.   define my.default_program = my.repository->binary( \
+      is_defined_positive(this, "install"), this).output
+.
 .   for my.repository->ci.entry as _entry
 .       for _entry.job as _job where is_defined_positive(_job, "release") & defined(_job.host)
 .           if !(release_label(_job) = my.label)
@@ -226,12 +229,8 @@ jobs:
 .           if defined(_entry.deployment_target)
             deployment-target: "$(_entry.deployment_target)"
 .           endif
-.           if defined(_job.project)
-            project: $(_job.project)
-.           endif
-.           if defined(_job.program)
-            program: $(_job.program)
-.           endif
+            project: $(defined(_job.project) ?? _job.project ? my.repository.name)
+            program: $(defined(_job.program) ?? _job.program ? my.default_program)
 .           if !is_empty(my.options)
             options: $(my.options)
 .           endif
