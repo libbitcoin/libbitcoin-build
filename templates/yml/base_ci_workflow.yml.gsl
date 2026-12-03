@@ -18,6 +18,7 @@ gsl from "../lib/sh-output.gsl"
 gsl from "../lib/debug.gsl"
 gsl from "../lib/filesystem.gsl"
 gsl from "../lib/output.gsl"
+gsl from "../lib/xml.gsl"
 
 ###############################################################################
 # Generation
@@ -251,21 +252,6 @@ function accumulate_options(entry, job, meta)
     endfor
 
     return my.options
-endfunction
-
-function count_release_jobs(repository)
-    define my.repository = count_release_jobs.repository
-    define my.count = 0
-
-    if defined(my.repository->ci)
-        for my.repository->ci.entry as _entry
-            for _entry.job as _job where is_defined_positive(_job, "release")
-                my.count += 1
-            endfor
-        endfor
-    endif
-
-    return my.count
 endfunction
 
 function count_hosted_release_jobs(repository, hosted)

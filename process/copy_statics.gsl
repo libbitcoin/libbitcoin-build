@@ -36,12 +36,27 @@ function get_base_files(result, configuration)
     endfor
 endfunction
 
+function get_repository_restricted_files(result, configuration, repository)
+    define my.result = get_repository_restricted_files.result
+    define my.configuration = get_repository_restricted_files.configuration
+    define my.repository = get_repository_restricted_files.repository
+
+    if has_release_jobs(my.repository) &\
+        defined(my.configuration->files(this.name = "release-workflow", this))
+
+        for my.configuration->files(this.name = "release-workflow", this).file as _file
+            copy _file to my.result
+        endfor
+    endif
+endfunction
+
 function get_files(result, repository, configuration)
     define my.result = get_files.result
     define my.repository = get_files.repository
     define my.configuration = get_files.configuration
 
     get_base_files(my.result, my.configuration)
+    get_repository_restricted_files(my.result, my.configuration, my.repository)
     expand_repository(my.result, my.repository, my.configuration)
     expand_repository_dependency(my.result, my.repository, my.configuration)
     expand_target(my.result, my.repository, my.configuration)
