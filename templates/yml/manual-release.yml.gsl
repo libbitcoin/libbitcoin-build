@@ -99,6 +99,10 @@ on:
           - "true"
           - "false"
         default: default
+      trust-cache:
+        description: "Execute with hard failure on any cache miss."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -146,6 +150,7 @@ jobs:
   # Pre-warm Guix caches
   # ---------------------------------------------------------------------------
   prewarm-cache:
+    if: ${{ inputs.trust-cache == false }}
     needs: [ validate-tags ]
     uses: ./.github/workflows/guix-prewarm.yml
     with:
@@ -157,6 +162,7 @@ jobs:
   # ---------------------------------------------------------------------------
   guix-verified-build:
     needs: [ validate-tags, prewarm-cache ]
+    if: ${{ always() && (needs.prewarm-cache.result == 'success' || needs.prewarm-cache.result == 'skipped') }}
     permissions:
       contents: read
     strategy:
