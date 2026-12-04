@@ -1,0 +1,198 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin guix-prewarm.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_guix_prewarm_yml(configuration)
+    define my.configuration = generate_guix_prewarm_yml.configuration
+    define my.filename = "guix-prewarm.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            new dependencies as _dependencies
+                release_dependencies(_dependencies, _repository, my.configuration)
+                emit_guix_prewarm_yml(my.template, my.configuration, _repository, _dependencies)
+            endnew
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_guix_prewarm_yml(meta, configuration, repository, dependencies)
+.   define my.meta = emit_guix_prewarm_yml.meta
+.   define my.configuration = emit_guix_prewarm_yml.configuration
+.   define my.repository = emit_guix_prewarm_yml.repository
+.   define my.dependencies = emit_guix_prewarm_yml.dependencies
+.   define my.self = short_name(my.repository.name)
+.   define my.width = short_name_width(my.dependencies)
+.   define my.sdks = release_sdks(my.repository)
+.   define my.prefixes = release_prefixes(my.repository)
+.
+.   copyleft(my.repository.name)
+
+name: Guix Cache Prewarm
+
+on:
+  workflow_dispatch:
+    inputs:
+      definition-repository:
+        description: "Repository that owns the Guix definitions."
+        required: true
+        type: string
+
+    ref:
+      description: "Branch, tag or commit of the definition repository."
+      required: true
+      type: string
+
+  workflow_call:
+    inputs:
+      definition-repository:
+        description: "Repository that owns the Guix definitions."
+        required: true
+        type: string
+
+      ref:
+        description: "Branch, tag or commit of the definition repository."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+
+  ensure-binaries:
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        runner: [ ubuntu-24.04, ubuntu-24.04-arm ]
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+
+      - name: Checkout build definition
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          path: ".definition"
+          ref: ${{ inputs.ref }}
+          repository: ${{ github.repository_owner }}/${{ inputs.definition-repository }}
+          sparse-checkout: |
+            .github/actions
+
+      - name: Setup Guix
+        uses: ./.definition/.github/actions/setup-guix
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm toolchains (optional but recommended)
+  # ---------------------------------------------------------------------------
+  ensure-toolchains:
+    needs: [ ensure-binaries ]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+.   define my.toolchains = ""
+.   for my.repository->ci.entry as _entry
+.       for _entry.job as _job where is_defined_positive(_job, "release") & defined(_job.host)
+.           define my.toolchain = host_toolchain(_job.host)
+.           if !is_token(" $(my.toolchain) ", " $(my.toolchains) ")
+.               my.toolchains = join(my.toolchains, my.toolchain, " ")
+          - host: $(_job.host)
+            toolchain: $(my.toolchain)
+            runner: ubuntu-24.04
+.               if builder_b_image(my.toolchain) = "ubuntu-24.04-arm"
+          - host: $(_job.host)
+            toolchain: $(my.toolchain)
+            runner: ubuntu-24.04-arm
+.               endif
+.           endif
+.       endfor
+.   endfor
+    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    with:
+      host: ${{ matrix.host }}
+      toolchain: ${{ matrix.toolchain }}
+      runner: ${{ matrix.runner }}
+      definition-repository: $(my.repository.name)
+      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
+.   if !is_empty(my.sdks)
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm SDKs
+  # ---------------------------------------------------------------------------
+  ensure-sdks:
+    needs: [ ensure-binaries ]
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [$(delimit(my.sdks, ", "))]
+    uses: ./.github/workflows/guix-ensure-sdk.yml
+    with:
+      sdk: ${{ matrix.sdk }}
+      definition-repository: $(my.repository.name)
+      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
+.   endif
+.endmacro # emit_guix_prewarm_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_guix_prewarm_yml(configuration)
+
+.endtemplate

@@ -142,87 +142,21 @@ jobs:
             echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
           done
 
-# ---------------------------------------------------------------------------
-  # Pre-warm Guix binary (x86_64 + aarch64)
   # ---------------------------------------------------------------------------
-  prepare-guix:
-    needs: validate-tags
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - name: Checkout build definition (for action only)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          path: ".definition"
-          ref: ${{ needs.validate-tags.outputs.explorer }}
-          repository: ${{ github.repository_owner }}/libbitcoin-explorer
-          sparse-checkout: |
-            .github/actions
-
-      - name: Setup Guix (populates binary cache)
-        uses: ./.definition/.github/actions/setup-guix
-        # no store cache input — we only want the binary download/install + cache save
-
+  # Pre-warm Guix caches
   # ---------------------------------------------------------------------------
-  # Pre-warm toolchains (optional but recommended)
-  # ---------------------------------------------------------------------------
-  prepare-toolchains:
-    needs: [validate-tags, prepare-guix]
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-.   define my.toolchains = ""
-.   for my.repository->ci.entry as _entry
-.       for _entry.job as _job where is_defined_positive(_job, "release") & defined(_job.host)
-.           define my.toolchain = host_toolchain(_job.host)
-.           if !is_token(" $(my.toolchain) ", " $(my.toolchains) ")
-.               my.toolchains = join(my.toolchains, my.toolchain, " ")
-          - host: $(_job.host)
-            toolchain: $(my.toolchain)
-            runner: ubuntu-24.04
-.               if builder_b_image(my.toolchain) = "ubuntu-24.04-arm"
-          - host: $(_job.host)
-            toolchain: $(my.toolchain)
-            runner: ubuntu-24.04-arm
-.               endif
-.           endif
-.       endfor
-.   endfor
-    uses: ./.github/workflows/guix-ensure-toolchain.yml
+  prewarm-cache:
+    needs: [ validate-tags ]
+    uses: ./.github/workflows/guix-prewarm.yml
     with:
-      host: ${{ matrix.host }}
-      toolchain: ${{ matrix.toolchain }}
-      runner: ${{ matrix.runner }}
       definition-repository: $(my.repository.name)
       ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   if !is_empty(my.sdks)
-
-  # ---------------------------------------------------------------------------
-  # Pre-warm SDKs
-  # ---------------------------------------------------------------------------
-  prepare-sdks:
-    needs: [validate-tags, prepare-guix]
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: [$(delimit(my.sdks, ", "))]
-    uses: ./.github/workflows/guix-ensure-sdk.yml
-    with:
-      sdk: ${{ matrix.sdk }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   endif
 
   # ---------------------------------------------------------------------------
   # Matrix of verified builds
   # ---------------------------------------------------------------------------
   guix-verified-build:
-    needs: [validate-tags, prepare-guix, prepare-toolchains$(is_empty(my.sdks) ?? "" ? ", prepare-sdks")]
+    needs: [ validate-tags, prewarm-cache ]
     permissions:
       contents: read
     strategy:
