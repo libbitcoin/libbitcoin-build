@@ -3271,7 +3271,11 @@
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
+        <flag value="-march=armv8-a -mtune=apple-m1" />
+        <job name="cmake" config="release" link="static"
+          basename="bx-macos-arm64"
+          host="arm64-apple-darwin"
+          release="true" />
       </entry>
 
       <entry>
