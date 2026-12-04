@@ -269,30 +269,6 @@ function count_hosted_release_jobs(repository, hosted)
     return my.count
 endfunction
 
-function host_toolchain(host)
-    define my.host = host_toolchain.host
-
-    if ends_with(my.host, "-apple-darwin")
-        return "darwin"
-    elsif ends_with(my.host, "-windows-msvc")
-        return "windows"
-    endif
-
-    return my.host
-endfunction
-
-function host_sdk(host)
-    define my.host = host_sdk.host
-
-    if ends_with(my.host, "-apple-darwin")
-        return "apple"
-    elsif ends_with(my.host, "-windows-msvc")
-        return "windows"
-    endif
-
-    return ""
-endfunction
-
 # Clang toolchains emit host-dependent debug information, so both of their
 # builders run on x64.
 function builder_b_image(toolchain)

@@ -536,6 +536,54 @@ function has_release_jobs(repository)
     return (count_release_jobs(my.repository) > 0)
 endfunction
 
+function host_sdk(host)
+    define my.host = host_sdk.host
+
+    if ends_with(my.host, "-apple-darwin")
+        return "apple"
+    elsif ends_with(my.host, "-windows-msvc")
+        return "windows"
+    endif
+
+    return ""
+endfunction
+
+function host_toolchain(host)
+    define my.host = host_toolchain.host
+
+    if ends_with(my.host, "-apple-darwin")
+        return "darwin"
+    elsif ends_with(my.host, "-windows-msvc")
+        return "windows"
+    endif
+
+    return my.host
+endfunction
+
+function get_workflow_optionvalues(result, repository, propertyname)
+    define my.result = get_workflow_optionvalues.result
+    define my.repository = get_workflow_optionvalues.repository
+    define my.propertyname = get_workflow_optionvalues.propertyname
+
+    if !defined(my.repository->ci)
+        return
+    endif
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where defined(_job.$(my.propertyname)) &\
+            is_defined_positive(_job, "release")
+
+            if defined(my.result->option(this.value = _job.$(my.propertyname), this))
+                next
+            endif
+
+            new my.result.option as _option
+                _option.value = _job.$(my.propertyname)
+            endnew
+        endfor
+    endfor
+endfunction
+
 .endtemplate
 .template 1
 .
