@@ -67,6 +67,53 @@ endfunction
 name: Guix Ensure Toolchain
 
 on:
+  workflow_dispatch:
+    inputs:
+.   new options as _options
+.     get_workflow_optionvalues(_options, my.repository, "host")
+      host:
+        description: "Guix host triplet (e.g. x86_64-linux-gnu)"
+        required: true
+        type: choice
+        options:
+.     for _options.option as _option
+          - $(_option.value)
+.     endfor
+
+      toolchain:
+        description: "Toolchain name used in the cache key"
+        required: true
+        type: choice
+        options:
+.     for _options.option as _option
+.       if defined(_options->encountered(this.value = host_toolchain(_option.value), this))
+.         next
+.       endif
+.       new _options.encountered as _encountered
+.         _encountered.value = host_toolchain(_option.value)
+.       endnew
+          - $(host_toolchain(_option.value))
+.     endfor
+.   endnew
+
+      runner:
+        description: "Runner label to use for the build"
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+
+      definition-repository:
+        description: "Repository that owns the Guix definition (e.g. $(my.repository.name))."
+        required: true
+        type: string
+
+      ref:
+        description: "Branch, tag or commit of the definition repository"
+        required: true
+        type: string
+
   workflow_call:
     inputs:
       host:

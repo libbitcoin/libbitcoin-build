@@ -3271,7 +3271,11 @@
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
+        <flag value="-march=armv8-a -mtune=apple-m1" />
+        <job name="cmake" config="release" link="static"
+          basename="bx-macos-arm64"
+          host="arm64-apple-darwin"
+          release="true" />
       </entry>
 
       <entry>
@@ -5223,6 +5227,7 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
     <template name="guix-verified-build.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="guix-ensure-toolchain.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="guix-ensure-sdk.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="guix-prewarm.yml.gsl" path="yml" outpath=".github/workflows" />
 
     <!-- vscode -->
     <template name="code-workspace.gsl" path="vscode" outpath="builds/vscode" />

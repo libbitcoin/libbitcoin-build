@@ -143,61 +143,20 @@ jobs:
           done
 
   # ---------------------------------------------------------------------------
-  # Pre-warm toolchains (optional but recommended)
+  # Pre-warm Guix caches
   # ---------------------------------------------------------------------------
-  prepare-toolchains:
-    needs: validate-tags
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-.   define my.toolchains = ""
-.   for my.repository->ci.entry as _entry
-.       for _entry.job as _job where is_defined_positive(_job, "release") & defined(_job.host)
-.           define my.toolchain = host_toolchain(_job.host)
-.           if !is_token(" $(my.toolchain) ", " $(my.toolchains) ")
-.               my.toolchains = join(my.toolchains, my.toolchain, " ")
-          - host: $(_job.host)
-            toolchain: $(my.toolchain)
-            runner: ubuntu-24.04
-.               if builder_b_image(my.toolchain) = "ubuntu-24.04-arm"
-          - host: $(_job.host)
-            toolchain: $(my.toolchain)
-            runner: ubuntu-24.04-arm
-.               endif
-.           endif
-.       endfor
-.   endfor
-    uses: ./.github/workflows/guix-ensure-toolchain.yml
+  prewarm-cache:
+    needs: [ validate-tags ]
+    uses: ./.github/workflows/guix-prewarm.yml
     with:
-      host: ${{ matrix.host }}
-      toolchain: ${{ matrix.toolchain }}
-      runner: ${{ matrix.runner }}
       definition-repository: $(my.repository.name)
       ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   if !is_empty(my.sdks)
-
-  # ---------------------------------------------------------------------------
-  # Pre-warm SDKs
-  # ---------------------------------------------------------------------------
-  prepare-sdks:
-    needs: validate-tags
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: [$(delimit(my.sdks, ", "))]
-    uses: ./.github/workflows/guix-ensure-sdk.yml
-    with:
-      sdk: ${{ matrix.sdk }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   endif
 
   # ---------------------------------------------------------------------------
   # Matrix of verified builds
   # ---------------------------------------------------------------------------
   guix-verified-build:
-    needs: [validate-tags, prepare-toolchains$(is_empty(my.sdks) ?? "" ? ", prepare-sdks")]
+    needs: [ validate-tags, prewarm-cache ]
     permissions:
       contents: read
     strategy:
