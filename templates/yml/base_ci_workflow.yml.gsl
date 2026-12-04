@@ -18,6 +18,7 @@ gsl from "../lib/sh-output.gsl"
 gsl from "../lib/debug.gsl"
 gsl from "../lib/filesystem.gsl"
 gsl from "../lib/output.gsl"
+gsl from "../lib/xml.gsl"
 
 ###############################################################################
 # Generation
@@ -253,19 +254,217 @@ function accumulate_options(entry, job, meta)
     return my.options
 endfunction
 
-function count_release_jobs(repository)
-    define my.repository = count_release_jobs.repository
+function count_hosted_release_jobs(repository, hosted)
+    define my.repository = count_hosted_release_jobs.repository
+    define my.hosted = count_hosted_release_jobs.hosted
     define my.count = 0
 
-    if defined(my.repository->ci)
-        for my.repository->ci.entry as _entry
-            for _entry.job as _job where is_defined_positive(_job, "release")
-                my.count += 1
-            endfor
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          (defined(_job.host) = my.hosted)
+            my.count += 1
         endfor
-    endif
+    endfor
 
     return my.count
+endfunction
+
+function host_toolchain(host)
+    define my.host = host_toolchain.host
+
+    if ends_with(my.host, "-apple-darwin")
+        return "darwin"
+    elsif ends_with(my.host, "-windows-msvc")
+        return "windows"
+    endif
+
+    return my.host
+endfunction
+
+function host_sdk(host)
+    define my.host = host_sdk.host
+
+    if ends_with(my.host, "-apple-darwin")
+        return "apple"
+    elsif ends_with(my.host, "-windows-msvc")
+        return "windows"
+    endif
+
+    return ""
+endfunction
+
+# Clang toolchains emit host-dependent debug information, so both of their
+# builders run on x64.
+function builder_b_image(toolchain)
+    define my.toolchain = builder_b_image.toolchain
+
+    if (my.toolchain = "darwin") | (my.toolchain = "windows")
+        return "ubuntu-24.04"
+    endif
+
+    return "ubuntu-24.04-arm"
+endfunction
+
+function release_sdks(repository)
+    define my.repository = release_sdks.repository
+    define my.result = ""
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          defined(_job.host)
+            define my.sdk = host_sdk(_job.host)
+            if !is_empty(my.sdk) & !is_token(" $(my.sdk)", " $(my.result)")
+                my.result = join(my.result, my.sdk, " ")
+            endif
+        endfor
+    endfor
+
+    return my.result
+endfunction
+
+function release_hosts(repository)
+    define my.repository = release_hosts.repository
+    define my.result = ""
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          defined(_job.host)
+            if !is_token(" $(_job.host) ", " $(my.result) ")
+                my.result = join(my.result, _job.host, " ")
+            endif
+        endfor
+    endfor
+
+    return my.result
+endfunction
+
+function release_toolchains(repository)
+    define my.repository = release_toolchains.repository
+    define my.result = ""
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          defined(_job.host)
+            define my.toolchain = host_toolchain(_job.host)
+            if !is_token(" $(my.toolchain) ", " $(my.result) ")
+                my.result = join(my.result, my.toolchain, " ")
+            endif
+        endfor
+    endfor
+
+    return my.result
+endfunction
+
+function release_prefixes(repository)
+    define my.repository = release_prefixes.repository
+    define my.result = ""
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          defined(_job.host)
+            define my.prefix = string.substr(_job.basename, 0, \
+                string.locate(_job.basename, "-") - 1)
+            if !is_token(" $(my.prefix) ", " $(my.result) ")
+                my.result = join(my.result, my.prefix, " ")
+            endif
+        endfor
+    endfor
+
+    return my.result
+endfunction
+
+function delimit(text, delimiter)
+    define my.text = delimit.text
+    define my.delimiter = delimit.delimiter
+    define my.result = ""
+
+    while !is_empty(my.text)
+        if is_token(" ", my.text)
+            define my.position = string.locate(my.text, " ")
+            my.result = join(my.result, string.substr(my.text, 0, my.position - 1), my.delimiter)
+            my.text = string.substr(my.text, my.position + 1, string.length(my.text) - 1)
+        else
+            my.result = join(my.result, my.text, my.delimiter)
+            my.text = ""
+        endif
+    endwhile
+
+    return my.result
+endfunction
+
+function first_release_basename(repository)
+    define my.repository = first_release_basename.repository
+
+    for my.repository->ci.entry as _entry
+        for _entry.job as _job where is_defined_positive(_job, "release") & \
+          defined(_job.host)
+            return _job.basename
+        endfor
+    endfor
+
+    return ""
+endfunction
+
+function release_label(job)
+    define my.job = release_label.job
+
+    if defined(my.job.program)
+        return "$(my.job.program:neat)s"
+    endif
+
+    define my.architecture = starts_with(my.job.host, "x86_64") ?? "x64" ? "arm64"
+
+    if ends_with(my.job.host, "-linux-gnu")
+        return "Linux $(my.architecture)"
+    elsif ends_with(my.job.host, "-apple-darwin")
+        return "macOS $(my.architecture)"
+    elsif ends_with(my.job.host, "-windows-msvc")
+        return "Windows $(my.architecture)"
+    endif
+
+    return my.job.host
+endfunction
+
+function release_dependencies(result, repository, configuration)
+    define my.result = release_dependencies.result
+    define my.repository = release_dependencies.repository
+    define my.configuration = release_dependencies.configuration
+
+    new canonical as _canonical
+        canonical_dependency_list(_canonical, my.repository, my.configuration)
+        for _canonical.dependency as _dependency where \
+          defined(_dependency->github) & (_dependency->github.owner = "libbitcoin")
+            _dependency.ordinal = count(my.result.dependency) + 1
+            copy _dependency to my.result
+        endfor
+    endnew
+endfunction
+
+function short_name(name)
+    define my.name = short_name.name
+    return string.replace(my.name, "libbitcoin-|")
+endfunction
+
+function short_names(dependencies)
+    define my.dependencies = short_names.dependencies
+    define my.result = ""
+
+    for my.dependencies.dependency as _dependency by _dependency.ordinal
+        my.result = join(my.result, short_name(_dependency.name), " ")
+    endfor
+
+    return my.result
+endfunction
+
+function short_name_width(dependencies)
+    define my.dependencies = short_name_width.dependencies
+    define my.width = 0
+
+    for my.dependencies.dependency as _dependency
+        my.width = maximum(my.width, string.length(short_name(_dependency.name)))
+    endfor
+
+    return my.width
 endfunction
 
 function count_matrix_entries(identifier, ci, meta)

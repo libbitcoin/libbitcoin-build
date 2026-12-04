@@ -3039,28 +3039,28 @@
 
       <entry>
         <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
         <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" project="libbitcoin-system" program="selector" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
       </entry>
 
       <!-- freebsd x86_64 (cross compiled) -->
@@ -3247,6 +3247,47 @@
     </binary>
 
     <ci>
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static" 
+          basename="bx-linux-x64"
+          host="x86_64-linux-gnu"
+          release="true" />
+      </entry>
+
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static"
+          basename="bx-linux-arm64"
+          host="aarch64-linux-gnu"
+          release="true" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" 
+          basename="bx-macos-x64"
+          host="x86_64-apple-darwin"
+          release="true" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static"
+          basename="bx-windows-x64"
+          host="x86_64-pc-windows-msvc"
+          release="true" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static"
+          basename="bx-windows-arm64"
+          host="aarch64-pc-windows-msvc"
+          release="true" />
+      </entry>
+
       <entry image="windows-latest" platform="x64" version="vs2026" tests="*">
         <job name="msvc" configuration="StaticRelease" />
         <job name="msvc" configuration="StaticDebug" gate="true" />
@@ -5084,69 +5125,104 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
       </workflow>
     </template>
 
-    <template name="version-tag.yml.gsl" path="yml" outpath=".github/workflows" />
-
-    <template name="double-build.yml.gsl" path="yml" outpath=".github/workflows">
-      <file source="github/version4/%repository%/actions/setup-guix/action.yml" destination=".github/actions/setup-guix" optional="true" />
-      <file source="github/version4/%repository%/guix/build.sh" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/channels.scm" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/guix-build.sh" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/manifest.scm" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/package-sdk.sh" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/toolchains.scm" destination=".github/guix" optional="true" />
-      <file source="github/version4/%repository%/guix/patches/gcc-remap-guix-store.patch" destination=".github/guix/patches" optional="true" />
-      <file source="github/version4/%repository%/guix/patches/gcc-ssa-generation.patch" destination=".github/guix/patches" optional="true" />
-      <file source="github/version4/%repository%/guix/patches/glibc-guix-prefix.patch" destination=".github/guix/patches" optional="true" />
-    </template>
-
+    <!-- <template name="version-tag.yml.gsl" path="yml" outpath=".github/workflows" /> -->
+    <!-- <template name="double-build.yml.gsl" path="yml" outpath=".github/workflows" /> -->
     <template name="manual-release.yml.gsl" path="yml" outpath=".github/workflows">
-      <file source="github/version4/%repository%/actions/build-binary/action.yml" destination=".github/actions/build-binary" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/control.in" destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/postinst.in" destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/postrm" destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/prerm" destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/docker/Dockerfile" destination=".github/packaging/docker" optional="true" />
-      <file source="github/version4/%repository%/packaging/docker/bs.cfg" destination=".github/packaging/docker" optional="true" />
-      <file source="github/version4/%repository%/packaging/docker/entrypoint.sh" destination=".github/packaging/docker" optional="true" />
-      <file source="github/version4/%repository%/packaging/fetch.sh" destination=".github/packaging" optional="true" />
-      <file source="github/version4/%repository%/packaging/homebrew/libbitcoin-server.rb.in" destination=".github/packaging/homebrew" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/.gitignore" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/LICENSE" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/Makefile" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/icon.svg" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/instructions.md" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/package.json" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/actions/index.ts" destination=".github/packaging/startos/startos/actions" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/backups.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/dependencies.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/default.ts" destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/translations.ts" destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/i18n/index.ts" destination=".github/packaging/startos/startos/i18n" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/index.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/init/index.ts" destination=".github/packaging/startos/startos/init" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/interfaces.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/main.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/manifest/i18n.ts" destination=".github/packaging/startos/startos/manifest" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/manifest/index.ts" destination=".github/packaging/startos/startos/manifest" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/sdk.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/utils.ts" destination=".github/packaging/startos/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/versions/current.ts" destination=".github/packaging/startos/startos/versions" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/startos/versions/index.ts" destination=".github/packaging/startos/startos/versions" optional="true" />
-      <file source="github/version4/%repository%/packaging/startos/tsconfig.json" destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/bs.cfg" destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.service" destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.sysusers" destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.tmpfiles" destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/data/bs/bs.cfg" destination=".github/packaging/umbrel/bitcoin-server/data/bs" optional="true" />
-      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/docker-compose.yml.in" destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
-      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/umbrel-app.yml.in" destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
-      <file source="github/version4/%repository%/packaging/windows/bs.iss" destination=".github/packaging/windows" optional="true" />
-      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.installer.yaml.in" destination=".github/packaging/winget" optional="true" />
-      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.locale.en-US.yaml.in" destination=".github/packaging/winget" optional="true" />
-      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.yaml.in" destination=".github/packaging/winget" optional="true" />
-      <file source="github/version4/%repository%/workflows/distribute.yml" destination=".github/workflows" optional="true" />
-      <file source="github/version4/%repository%/workflows/package-release.yml" destination=".github/workflows" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/control.in"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/postinst.in"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/postrm"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/debian/prerm"
+        destination=".github/packaging/debian" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/Dockerfile"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/bs.cfg"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/docker/entrypoint.sh"
+        destination=".github/packaging/docker" optional="true" />
+      <file source="github/version4/%repository%/packaging/fetch.sh"
+        destination=".github/packaging" optional="true" />
+      <file source="github/version4/%repository%/packaging/homebrew/libbitcoin-server.rb.in"
+        destination=".github/packaging/homebrew" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/.gitignore"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/LICENSE"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/Makefile"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/icon.svg"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/instructions.md"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/package.json"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/actions/index.ts"
+        destination=".github/packaging/startos/startos/actions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/backups.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/dependencies.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/default.ts"
+        destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/dictionaries/translations.ts"
+        destination=".github/packaging/startos/startos/i18n/dictionaries" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/i18n/index.ts"
+        destination=".github/packaging/startos/startos/i18n" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/index.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/init/index.ts"
+        destination=".github/packaging/startos/startos/init" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/interfaces.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/main.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/manifest/i18n.ts"
+        destination=".github/packaging/startos/startos/manifest" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/manifest/index.ts"
+        destination=".github/packaging/startos/startos/manifest" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/sdk.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/utils.ts"
+        destination=".github/packaging/startos/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/versions/current.ts"
+        destination=".github/packaging/startos/startos/versions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/startos/versions/index.ts"
+        destination=".github/packaging/startos/startos/versions" optional="true" />
+      <file source="github/version4/%repository%/packaging/startos/tsconfig.json"
+        destination=".github/packaging/startos" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/bs.cfg"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.service"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.sysusers"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.tmpfiles"
+        destination=".github/packaging/systemd" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/data/bs/bs.cfg"
+        destination=".github/packaging/umbrel/bitcoin-server/data/bs" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/docker-compose.yml.in"
+        destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
+      <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/umbrel-app.yml.in"
+        destination=".github/packaging/umbrel/bitcoin-server" optional="true" />
+      <file source="github/version4/%repository%/packaging/windows/bs.iss"
+        destination=".github/packaging/windows" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.installer.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.locale.en-US.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/packaging/winget/Libbitcoin.Server.yaml.in"
+        destination=".github/packaging/winget" optional="true" />
+      <file source="github/version4/%repository%/workflows/distribute.yml"
+        destination=".github/workflows" optional="true" />
+      <file source="github/version4/%repository%/workflows/package-release.yml"
+        destination=".github/workflows" optional="true" />
     </template>
+
+    <template name="guix-verified-build.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="guix-ensure-toolchain.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="guix-ensure-sdk.yml.gsl" path="yml" outpath=".github/workflows" />
 
     <!-- vscode -->
     <template name="code-workspace.gsl" path="vscode" outpath="builds/vscode" />
@@ -5305,13 +5381,20 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
 
       <tools chain="msbuild" set="2026" outpath="vs2026" />
 
-      <file source="props/version4/build/build_base.bat" destination="builds/msvc/build" />
-      <file source="props/version4/base/Git.props" destination="builds/msvc/properties" />
-      <file source="props/version4/base/Messages.props" destination="builds/msvc/properties" />
-      <file source="props/version4/base/Output.props" destination="builds/msvc/properties" />
-      <file source="props/version4/import/%repository_dependency%.import.xml" destination="builds/msvc/vs2026" />
-      <file source="props/version4/import/%repository%.import.xml" destination="builds/msvc/vs2026" />
-      <file source="props/version4/project/%repository%/%target%/%target%.xml" destination="builds/msvc/vs2026/%target%" optional="true" />
+      <file source="props/version4/build/build_base.bat"
+        destination="builds/msvc/build" />
+      <file source="props/version4/base/Git.props"
+        destination="builds/msvc/properties" />
+      <file source="props/version4/base/Messages.props"
+        destination="builds/msvc/properties" />
+      <file source="props/version4/base/Output.props"
+        destination="builds/msvc/properties" />
+      <file source="props/version4/import/%repository_dependency%.import.xml"
+        destination="builds/msvc/vs2026" />
+      <file source="props/version4/import/%repository%.import.xml"
+        destination="builds/msvc/vs2026" />
+      <file source="props/version4/project/%repository%/%target%/%target%.xml"
+        destination="builds/msvc/vs2026/%target%" optional="true" />
 
     </template>
 
@@ -5501,5 +5584,30 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
       outpath="builds/gnu" />
 
   </templates>
+
+  <files name="release-workflow">
+    <file source="workflow/version4/actions/setup-guix/action.yml"
+      destination=".github/actions/setup-guix" />
+    <!-- <file source="workflow/version4/actions/build-binary/action.yml"
+      destination=".github/actions/build-binary" /> -->
+    <file source="workflow/version4/guix/build.sh"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/channels.scm"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/guix-build.sh"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/manifest.scm"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/package-sdk.sh"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/toolchains.scm"
+      destination=".github/guix" />
+    <file source="workflow/version4/guix/patches/gcc-remap-guix-store.patch"
+      destination=".github/guix/patches" />
+    <file source="workflow/version4/guix/patches/gcc-ssa-generation.patch"
+      destination=".github/guix/patches" />
+    <file source="workflow/version4/guix/patches/glibc-guix-prefix.patch"
+      destination=".github/guix/patches" />
+  </files>
 
 </configuration>

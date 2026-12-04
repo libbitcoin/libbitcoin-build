@@ -516,6 +516,26 @@ function global.symbol(flag)
     return my.result
 endfunction
 
+function count_release_jobs(repository)
+    define my.repository = count_release_jobs.repository
+    define my.count = 0
+
+    if defined(my.repository->ci)
+        for my.repository->ci.entry as _entry
+            for _entry.job as _job where is_defined_positive(_job, "release")
+                my.count += 1
+            endfor
+        endfor
+    endif
+
+    return my.count
+endfunction
+
+function has_release_jobs(repository)
+    define my.repository = has_release_jobs.repository
+    return (count_release_jobs(my.repository) > 0)
+endfunction
+
 .endtemplate
 .template 1
 .
