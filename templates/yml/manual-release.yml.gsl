@@ -225,8 +225,8 @@ jobs:
           - basename: $(_job.basename)
             host: $(_job.host)
             toolchain: $(my.toolchain)
-            image-a: ubuntu-24.04
-            image-b: $(builder_b_image(my.toolchain))
+            image-principle: ubuntu-24.04
+            image-cross-verify: $(builder_b_image(my.toolchain))
 .           if !is_empty(host_sdk(_job.host))
             sdk: $(host_sdk(_job.host))
 .           endif
@@ -253,8 +253,8 @@ jobs:
       basename:               ${{ matrix.basename }}
       host:                   ${{ matrix.host }}
       toolchain:              ${{ matrix.toolchain }}
-      image-a:                ${{ matrix.image-a }}
-      image-b:                ${{ matrix.image-b }}
+      image-principle:        ${{ matrix.image-principle }}
+      image-cross-verify:     ${{ matrix.image-cross-verify }}
       flags:                  ${{ matrix.flags }}
       linkflags:              ${{ matrix.linkflags }}
       options:                ${{ matrix.options }}
