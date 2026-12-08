@@ -641,23 +641,6 @@ function short_name_width(dependencies)
     return my.width
 endfunction
 
-function release_sdks(repository)
-    define my.repository = release_sdks.repository
-    define my.result = ""
-
-    for my.repository->ci.entry as _entry
-        for _entry.job as _job where is_defined_positive(_job, "release") & \
-          defined(_job.host)
-            define my.sdk = host_sdk(_job.host)
-            if !is_empty(my.sdk) & !is_token(" $(my.sdk)", " $(my.result)")
-                my.result = join(my.result, my.sdk, " ")
-            endif
-        endfor
-    endfor
-
-    return my.result
-endfunction
-
 function release_prefixes(repository)
     define my.repository = release_prefixes.repository
     define my.result = ""
@@ -674,6 +657,116 @@ function release_prefixes(repository)
     endfor
 
     return my.result
+endfunction
+
+
+function job_extractor(result, repository, entry_test, job_test, value_extractor)
+    define my.result = job_extractor.result
+    define my.repository = job_extractor.repository
+    define my.entry_test = job_extractor.entry_test
+    define my.job_test = job_extractor.job_test
+    define my.value_extractor = job_extractor.value_extractor
+
+    for my.repository->ci.entry as _entry where $(my.entry_test)(_entry)
+        for _entry.job as _job where $(my.job_test)(_job)
+            define my.value = $(my.value_extractor)(_job, _entry)
+            define my.entry = my.result->entry(this.value = my.value, this)?
+
+            #echo("value: $(my.value)")
+            #echo("Result:")
+            #echo(my.result.string())
+            #echo("entry: $(defined(my.entry))")
+            #if defined(my.entry)
+                #echo("entry: $(my.entry.string())")
+            #endif
+
+            if (!defined(my.entry))
+                new my.result.entry as _re
+                    _re.value = my.value
+                endnew
+            endif
+        endfor
+    endfor
+endfunction
+
+function join_entry_values(entries, separator)
+    define my.entries = join_entry_values.entries
+    define my.separator = join_entry_values.separator
+    define my.result = ""
+
+    for my.entries.entry as _entry
+        my.result = join(my.result, _entry.value, my.separator)
+    endfor
+
+    return my.result
+endfunction
+
+function always(value)
+    return 1
+endfunction
+
+function has_basename(job)
+    define my.job = has_basename.job
+    return defined(my.job.basename)
+endfunction
+
+function extract_basename(job, entry)
+    define my.job = extract_basename.job
+    define my.entry = extract_basename.entry
+
+    return my.job.basename
+endfunction
+
+function release_basenames(result, repository)
+    define my.result = release_basenames.result
+    define my.repository = release_basenames.repository
+
+    job_extractor(my.result, my.repository, "always", "has_basename", "extract_basename")
+endfunction
+
+function has_release_host(job)
+    define my.job = has_release_host.job
+    return defined(my.job.host) & \
+        is_defined_positive(my.job, "release")
+endfunction
+
+function extract_host(job, entry)
+    define my.job = extract_host.job
+    return my.job.host
+endfunction
+
+function release_hosts(result, repository)
+    define my.result = release_hosts.result
+    define my.repository = release_hosts.repository
+
+    job_extractor(my.result, my.repository, "always", "has_release_host",\
+        "extract_host")
+endfunction
+
+function extract_sdk(job, entry)
+    define my.job = extract_sdk.job
+    return host_sdk(_job.host)
+endfunction
+
+function release_sdks(result, repository)
+    define my.result = release_sdks.result
+    define my.repository = release_sdks.repository
+
+    job_extractor(my.result, my.repository, "always", "has_release_host",\
+      "extract_sdk")
+endfunction
+
+function extract_host_toolchain(job, entry)
+    define my.job = extract_host_toolchain.job
+    return host_toolchain(my.job.host)
+endfunction
+
+function release_toolchains(result, repository)
+    define my.result = release_toolchains.result
+    define my.repository = release_toolchains.repository
+
+    job_extractor(my.result, my.repository, "always", "has_release_host",\
+        "extract_host_toolchain")
 endfunction
 
 # Clang toolchains emit host-dependent debug information, so both of their
@@ -705,6 +798,84 @@ function delimit(text, delimiter)
     endwhile
 
     return my.result
+endfunction
+
+function accumulate_options(entry, job, meta)
+    define my.entry = accumulate_options.entry
+    define my.job = accumulate_options.job
+    define my.meta = accumulate_options.meta
+
+    define my.options = ""
+
+    for my.entry.option as _option where \
+      (!defined(_option.name) | (_option.name = my.job.name)) & \
+      option_applies(_option, my.meta)
+        if (string.length(my.options) > 0)
+            my.options = join(my.options, _option.value, " ")
+        else
+            my.options = _option.value
+        endif
+    endfor
+    for my.job.option as _option where option_applies(_option, my.meta)
+        if (string.length(my.options) > 0)
+            my.options = join(my.options, _option.value, " ")
+        else
+            my.options = _option.value
+        endif
+    endfor
+
+    return my.options
+endfunction
+
+function collect_flags(container)
+    define my.container = collect_flags.container
+
+    my.result = ""
+    for my.container.flag as _flag
+        if (string.length(my.result) > 0)
+            my.result = join(my.result, _flag.value, " ")
+        else
+            my.result = _flag.value
+        endif
+    endfor
+
+    return my.result
+endfunction
+
+function flags(job, entry)
+    define my.job = flags.job
+    define my.entry = flags.entry
+
+    my.j_flags = collect_flags(my.job)
+    my.e_flags = collect_flags(my.entry)
+
+    return join(my.e_flags, my.j_flags, " ")
+endfunction
+
+function element_property_concat(element_name, property_name, container, seed, separator)
+    define my.element_name = element_property_concat.element_name
+    define my.property_name = element_property_concat.property_name
+    define my.container = element_property_concat.container
+    define my.result = my.seed ? ""
+    define my.separator = element_property_concat.separator ? " "
+
+    for my.container.$(my.element_name) as _element
+        if (my.result = "")
+            my.result = _element.$(my.property_name)
+        else
+            my.result = "$(my.result)$(my.separator)$(_element.$(my.property_name))"
+        endif
+    endfor
+    return my.result
+endfunction
+
+function option_applies(option, meta)
+    define my.option = option_applies.option
+    define my.meta = option_applies.meta
+
+    return !defined(my.option.restricted) | \
+        (defined(my.meta->workflow.restricted) & \
+        (my.option.restricted = my.meta->workflow.restricted))
 endfunction
 
 .endtemplate
