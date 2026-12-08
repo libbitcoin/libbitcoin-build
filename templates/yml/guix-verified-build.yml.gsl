@@ -11,7 +11,13 @@
 # Note: expected context root libbitcoin-build/process directory
 [gsl].ignorecase = 0
 
-gsl from "../templates/yml/base_ci_workflow.yml.gsl"
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
 
 ###############################################################################
 # Generation
@@ -75,24 +81,46 @@ name: Guix Verified Build
 on:
   workflow_dispatch:
     inputs:
+.   new details as _details
+.     release_basenames(_details, my.repository)
       basename:
-        description: "Artifact / binary basename (e.g. $(first_release_basename(my.repository)))."
+.     if (count(_details.entry) > 0)
+        description: "Artifact / binary basename (e.g. $(_details->entry.value))."
+.     else
+        description: "Artifact / binary basename."
+.     endif
         required: true
         type: string
+.     delete _details
+.   endnew
 
       host:
         description: "Guix host triplet."
         required: true
         type: choice
         options:
-          - $(delimit(release_hosts(my.repository), my.choice))
+.   new details as _details
+.     release_hosts(_details, my.repository)
+.
+.     for _details.entry as _entry
+          - $(_entry.value)
+.     endfor
+.     delete _details
+.   endnew
 
       toolchain:
         description: "Toolchain name used for the cache key."
         required: true
         type: choice
         options:
-          - $(delimit(release_toolchains(my.repository), my.choice))
+.   new details as _details
+.     release_toolchains(_details, my.repository)
+.
+.     for _details.entry as _entry
+          - $(_entry.value)
+.     endfor
+.     delete _details
+.   endnew
 
       image-principle:
         description: "Runner image for principle builder."
@@ -125,15 +153,21 @@ on:
         required: false
         type: string
 
+.   new details as _details
+.     release_sdks(_details, my.repository)
+.
+.     if (count(_details.entry) > 0)
       sdk:
         description: "SDK kind to fetch. Leave empty if none."
         required: false
         type: choice
         options:
-          - ""
-.   if !is_empty(release_sdks(my.repository))
-          - $(delimit(release_sdks(my.repository), my.choice))
-.   endif
+.       for _details.entry as _entry
+          - $((_entry.value = "") ?? "\"\"" ? _entry.value)
+.       endfor
+.     endif
+.     delete _details
+.   endnew
 
       project:
         description: "Project name override (default: $(my.repository.name))."

@@ -73,7 +73,6 @@ endfunction
 .   define my.dependencies = emit_guix_prewarm_yml.dependencies
 .   define my.self = short_name(my.repository.name)
 .   define my.width = short_name_width(my.dependencies)
-.   define my.sdks = release_sdks(my.repository)
 .
 .   copyleft(my.repository.name)
 
@@ -167,7 +166,9 @@ jobs:
       runner: ${{ matrix.runner }}
       definition-repository: $(my.repository.name)
       ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   if !is_empty(my.sdks)
+.   new details as _details
+.     release_sdks(_details, my.repository)
+.     if (count(_details.entry) > 0)
 
   # ---------------------------------------------------------------------------
   # Pre-warm SDKs
@@ -177,13 +178,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        sdk: [$(delimit(my.sdks, ", "))]
+        sdk: [ $(join_entry_values(_details, ", ")) ]
     uses: ./.github/workflows/guix-ensure-sdk.yml
     with:
       sdk: ${{ matrix.sdk }}
       definition-repository: $(my.repository.name)
       ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-.   endif
+.     endif
+.     delete _details
+.   endnew
 .endmacro # emit_guix_prewarm_yml
 .
 .endtemplate

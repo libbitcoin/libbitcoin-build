@@ -11,7 +11,13 @@
 # Note: expected context root libbitcoin-build/process directory
 [gsl].ignorecase = 0
 
-gsl from "../templates/yml/base_ci_workflow.yml.gsl"
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
 
 ###############################################################################
 # Generation
@@ -58,26 +64,53 @@ endfunction
 # Functions
 ###############################################################################
 
+function extract_prefix(job, entry)
+  define my.job = extract_prefix.job
+  return string.substr(my.job.basename, 0, string.locate(my.job.basename, "-") - 1)
+endfunction
+
 function pattern_prefixes(repository)
   define my.repository = pattern_prefixes.repository
-  define my.contrib_count = 0
+  define my.result = ""
 
-  for my.repository->ci.entry as _entry
-    for _entry.job as _job where is_defined_positive(_job, "release") &\
-      defined(_job.host)
+  new encountered as _encountered
+    job_extractor(_encountered, my.repository, "always", "has_basename", "extract_prefix")
+    define my.contrib_count = 0
 
-      define my.prefix = string.substr(_job.basename, 0, \
-        string.locate(_job.basename, "-") - 1)
-
-      if !is_token(" $(my.prefix) ", " $(my.result) ")
-        my.result = join(my.result, my.prefix, " ")
-        my.contrib_count += 1
+    for _encountered.entry as _entry
+      if !(my.result = "")
+        my.result = join(my.result, _entry.value, ",")
+      else
+        my.result = _entry.value
       endif
     endfor
-  endfor
 
-  return (my.contrib_count > 1) ??\
-    "{$(delimit(my.result, ","))}" ? my.result
+    if (count(_encountered.entry) > 1)
+      my.result = "{$(my.result)}"
+    endif
+  endnew
+
+  return my.result
+endfunction
+
+function release_label(job)
+    define my.job = release_label.job
+
+    if defined(my.job.program)
+        return "$(my.job.program:neat)s"
+    endif
+
+    define my.architecture = starts_with(my.job.host, "x86_64") ?? "x64" ? "arm64"
+
+    if ends_with(my.job.host, "-linux-gnu")
+        return "Linux $(my.architecture)"
+    elsif ends_with(my.job.host, "-apple-darwin")
+        return "macOS $(my.architecture)"
+    elsif ends_with(my.job.host, "-windows-msvc")
+        return "Windows $(my.architecture)"
+    endif
+
+    return my.job.host
 endfunction
 
 ###############################################################################
@@ -93,7 +126,6 @@ endfunction
 .   define my.dependencies = emit_manual_release_yml.dependencies
 .   define my.self = short_name(my.repository.name)
 .   define my.width = short_name_width(my.dependencies)
-.   define my.sdks = release_sdks(my.repository)
 .   define my.prefixes = release_prefixes(my.repository)
 .
 .   copyleft(my.repository.name)
