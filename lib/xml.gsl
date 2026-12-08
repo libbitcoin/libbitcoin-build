@@ -878,6 +878,30 @@ function option_applies(option, meta)
         (my.option.restricted = my.meta->workflow.restricted))
 endfunction
 
+function workflow_uses(id, configuration)
+    define my.id = workflow_uses.id
+    define my.configuration = workflow_uses.configuration
+
+    define my.registrar = my.configuration->registrar(this.id = "actions", this)
+    define my.action = my.registrar->action(this.id = my.id, this)
+
+    define my.result = ""
+    if defined(my.action.path)
+        my.result = my.action.path
+    else
+        require(my.action, "action", "name")
+        require(my.action, "action", "sha")
+
+        my.result = "$(my.action.name)@$(my.action.sha)"
+
+        if defined(my.action.intended)
+            my.result = "$(my.result) # $(my.action.intended)"
+        endif
+    endif
+
+    return my.result
+endfunction
+
 .endtemplate
 .template 1
 .

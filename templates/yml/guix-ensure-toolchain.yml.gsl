@@ -146,7 +146,7 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Checkout build definition
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: $(workflow_uses("checkout", my.configuration))
         with:
           fetch-depth: 1
           path: ".definition"
@@ -158,14 +158,14 @@ jobs:
 
       - name: Restore toolchain cache
         id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $(workflow_uses("cache-restore", my.configuration))
         with:
           path: guix-cache
           key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}
 
       - name: Setup Guix
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: ./.definition/.github/actions/setup-guix
+        uses: $(workflow_uses("guix-setup", my.configuration))
 
       - name: Build toolchain
         if: steps.cache.outputs.cache-hit != 'true'
@@ -189,7 +189,7 @@ jobs:
 
       - name: Save toolchain cache
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: $(workflow_uses("cache-save", my.configuration))
         with:
           path: guix-cache
           key: guix-${{ runner.arch }}-${{ inputs.toolchain }}-${{ hashFiles('.definition/.github/guix/*.scm', '.definition/.github/guix/patches/*') }}

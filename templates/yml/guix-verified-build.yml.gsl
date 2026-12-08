@@ -330,7 +330,7 @@ jobs:
   ensure-toolchain:
     needs: [resolve]
     if: ${{ !inputs.skip-ensure-toolchain && (inputs.skip-resolve || needs.resolve.result == 'success') }}
-    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    uses: $(workflow_uses("guix-toolchain", my.configuration))
     with:
       host: ${{ inputs.host }}
       toolchain: ${{ inputs.toolchain }}
@@ -341,7 +341,7 @@ jobs:
   ensure-sdk:
     needs: [resolve]
     if: ${{ !inputs.skip-ensure-sdk && inputs.sdk != '' && (inputs.skip-resolve || needs.resolve.result == 'success') }}
-    uses: ./.github/workflows/guix-ensure-sdk.yml
+    uses: $(workflow_uses("guix-sdk", my.configuration))
     with:
       sdk: ${{ inputs.sdk }}
       definition-repository: $(my.repository.name)
@@ -354,7 +354,7 @@ jobs:
       (inputs.skip-resolve || needs.resolve.result == 'success') &&
       (inputs.skip-ensure-toolchain || needs.ensure-toolchain.result == 'success') &&
       (inputs.skip-ensure-sdk || needs.ensure-sdk.result == 'success' || needs.ensure-sdk.result == 'skipped')
-    uses: ./.github/workflows/guix-assume-cache-verified-build.yml
+    uses: $(workflow_uses("guix-assume-verify", my.configuration))
     with:
       basename:               ${{ inputs.basename }}
       host:                   ${{ inputs.host }}
