@@ -280,7 +280,7 @@ jobs:
 
 .       endfor
 .   endfor
-    uses: ./.github/workflows/guix-verified-build.yml
+    uses: ./.github/workflows/guix-assume-cache-verified-build.yml
     with:
       basename:               ${{ matrix.basename }}
       host:                   ${{ matrix.host }}
@@ -295,9 +295,6 @@ jobs:
       program:                ${{ matrix.program }}
       deployment-target:      ${{ matrix.deployment-target }}
       include-symbols:        ${{ github.event.inputs.include-symbols == 'default' && matrix.include-symbols || github.event.inputs.include-symbols == 'true' }}
-      skip-resolve:           true
-      skip-ensure-toolchain:  true
-      skip-ensure-sdk:        true
 .   for my.dependencies.dependency as _dependency by _dependency.name
 .       define my.name = short_name(_dependency.name)
       $(pad("ref-$(my.name):", 24, " "))${{ needs.validate-tags.outputs.$(my.name) }}
