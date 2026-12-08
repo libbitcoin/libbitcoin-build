@@ -1499,6 +1499,17 @@ $(my.indent)endif()
 .           emit_files_declaration(_optional, my.target, my.repository, my.meta, my.indent)
 .       endfor
 .   endif
+.
+.   # Linking main first runs its initializers (hardware check) first.
+.   if (has_sources & (name(my.target) = "binary"))
+.       define my.list = "$(my.target.name:c)_SOURCES"
+.       define my.main = "$(my.target.name:c)_MAIN"
+
+$(my.indent)set( $(my.main) ${$(my.list)} )
+$(my.indent)list( FILTER $(my.main) INCLUDE REGEX "/main[.]cpp$" )
+$(my.indent)list( FILTER $(my.list) EXCLUDE REGEX "/main[.]cpp$" )
+$(my.indent)list( PREPEND $(my.list) ${$(my.main)} )
+.   endif
 
 $(my.indent)target_sources( $(my.target.name) 
 .   if has_headers
