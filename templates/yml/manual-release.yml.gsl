@@ -214,7 +214,7 @@ jobs:
 
     if: ${{ inputs.trust-cache == false }}
 
-    uses: ./.github/workflows/guix-prewarm.yml
+    uses: $(workflow_uses("guix-prewarm-cache", my.configuration))
 
     with:
       definition-repository: $(my.repository.name)
@@ -280,7 +280,7 @@ jobs:
 
 .       endfor
 .   endfor
-    uses: ./.github/workflows/guix-assume-cache-verified-build.yml
+    uses: $(workflow_uses("guix-assume-verify", my.configuration))
     with:
       basename:               ${{ matrix.basename }}
       host:                   ${{ matrix.host }}
@@ -323,14 +323,14 @@ jobs:
 
     steps:
       - name: Retrieve artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: $(workflow_uses("artifact-download", my.configuration))
         with:
           pattern: "$(pattern_prefixes(my.repository))-*"
           path: artifacts
 
       - name: Log in to Azure
         if: ${{ vars.AZURE_CLIENT_ID != '' }}
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        uses: $(workflow_uses("azure-login", my.configuration))
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -626,7 +626,7 @@ jobs:
           echo "✅ All signatures successfully verified with the provided public key."
 
       - name: Upload signed artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
           if-no-files-found: error
           name: $(my.self)-${{ github.event.inputs.tag-$(my.self) }}-release-artifacts
@@ -656,13 +656,13 @@ jobs:
 
     steps:
       - name: Download release artifacts
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: $(workflow_uses("artifact-download", my.configuration))
         with:
           name: $(my.self)-${{ github.event.inputs.tag-$(my.self) }}-release-artifacts
           path: release
 
       - name: Download symbols
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: $(workflow_uses("artifact-download", my.configuration))
         with:
           pattern: "symbols-*"
           path: release
@@ -674,7 +674,7 @@ jobs:
           ls -lahR
 
       - name: Populate release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: $(workflow_uses("release", my.configuration))
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:

@@ -121,7 +121,7 @@ jobs:
     steps:
 
       - name: Checkout build definition
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: $(workflow_uses("checkout", my.configuration))
         with:
           fetch-depth: 1
           path: ".definition"
@@ -131,7 +131,7 @@ jobs:
             .github/actions
 
       - name: Setup Guix
-        uses: ./.definition/.github/actions/setup-guix
+        uses: $(workflow_uses("guix-setup", my.configuration))
 
   # ---------------------------------------------------------------------------
   # Pre-warm toolchains (optional but recommended)
@@ -159,7 +159,7 @@ jobs:
 .           endif
 .       endfor
 .   endfor
-    uses: ./.github/workflows/guix-ensure-toolchain.yml
+    uses: $(workflow_uses("guix-toolchain", my.configuration))
     with:
       host: ${{ matrix.host }}
       toolchain: ${{ matrix.toolchain }}
@@ -179,7 +179,7 @@ jobs:
       fail-fast: false
       matrix:
         sdk: [ $(join_entry_values(_details, ", ")) ]
-    uses: ./.github/workflows/guix-ensure-sdk.yml
+    uses: $(workflow_uses("guix-sdk", my.configuration))
     with:
       sdk: ${{ matrix.sdk }}
       definition-repository: $(my.repository.name)

@@ -374,10 +374,6 @@ jobs:
 .   for my.meta->workflow.job as _job
 .       my.needs = join(my.needs, _job.name, ", ")
 .   endfor
-.   define my.upload = my.configuration->registrar(this.id = "actions", this)->action(this.id = "upload", this)
-.   require(my.upload, "action", "name")
-.   require(my.upload, "action", "intended")
-.   require(my.upload, "action", "sha")
 
   warnings:
     needs: [ $(my.needs) ]
@@ -410,7 +406,7 @@ jobs:
 
       - name: Upload warning count
         if: steps.count.outputs.count != '0'
-        uses: $(my.upload.name)@$(my.upload.sha) # $(my.upload.intended)
+        uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
           name: warnings-${{ steps.count.outputs.count }}
           path: warnings/count
@@ -483,18 +479,10 @@ jobs:
           fi
 
       - name: Set msbuild path
-.   define my.setup = my.configuration->registrar(this.id = "actions", this)->action(this.id = "setup-msbuild", this)
-.   require(my.setup, "action", "name")
-.   require(my.setup, "action", "intended")
-.   require(my.setup, "action", "sha")
-        uses: $(my.setup.name)@$(my.setup.sha) # $(my.setup.intended)
+        uses: $(workflow_uses("setup-msbuild", my.configuration))
         with:
           msbuild-architecture: ${{ matrix.platform == 'ARM64' && 'arm64' || 'x64' }}
 .
-.   define my.checkout = my.configuration->registrar(this.id = "actions", this)->action(this.id = "checkout", this)
-.   require(my.checkout, "action", "name")
-.   require(my.checkout, "action", "intended")
-.   require(my.checkout, "action", "sha")
 .   for my.dependencies.dependency as _depend where defined(_depend->github) & (_depend->github.owner = "libbitcoin")
 
       - name: Checkout repository [$(_depend.name)]
@@ -502,7 +490,7 @@ jobs:
 .       if !(_depend.name = my.repository.name)
         continue-on-error: true
 .       endif
-        uses: $(my.checkout.name)@$(my.checkout.sha) # $(my.checkout.intended)
+        uses: $(workflow_uses("checkout", my.configuration))
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
@@ -750,7 +738,7 @@ jobs:
 .       if !(_depend.name = my.repository.name)
         continue-on-error: true
 .       endif
-        uses: $(my.checkout.name)@$(my.checkout.sha) # $(my.checkout.intended)
+        uses: $(workflow_uses("checkout", my.configuration))
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
@@ -968,13 +956,13 @@ jobs:
 .       endfor
 .   endfor
 
-.   define my.upload = my.configuration->registrar(this.id = "actions", this)->action(this.id = "upload", this)
+.   define my.upload = my.configuration->registrar(this.id = "actions", this)->action(this.id = "artifact-upload", this)
 .   require(my.upload, "action", "name")
 .   require(my.upload, "action", "intended")
 .   require(my.upload, "action", "sha")
       - name: Test artifact upload
         if: failure()
-        uses: $(my.upload.name)@$(my.upload.sha) # $(my.upload.intended)
+        uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
           name: testlogs
           path: ${{ github.workspace }}/*.errors

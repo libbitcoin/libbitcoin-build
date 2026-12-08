@@ -4883,22 +4883,35 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
     <action id="checkout"
       name="actions/checkout" intended="v7.0.1"
       sha="3d3c42e5aac5ba805825da76410c181273ba90b1" />
-    <action id="download"
+    <action id="artifact-download"
       name="actions/download-artifact" intended="v8.0.1"
       sha="3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c" />
-    <action id="upload"
+    <action id="artifact-upload"
       name="actions/upload-artifact" intended="v7.0.1"
       sha="043fb46d1a93c77aae656e7c1c64a875d1fc6a0a" />
+    <action id="cache-restore"
+      name="actions/cache/restore" intended="v6.1.0"
+      sha="55cc8345863c7cc4c66a329aec7e433d2d1c52a9" />
+    <action id="cache-save"
+      name="actions/cache/save" intended="v6.1.0"
+      sha="55cc8345863c7cc4c66a329aec7e433d2d1c52a9" />
     <action id="setup-msbuild"
       name="microsoft/setup-msbuild" intended="v3"
       sha="30375c66a4eea26614e0d39710365f22f8b0af57" />
-    <!-- Disabled pending discussion -->
-    <!-- <action id="setup-alpine-arm64"
-      name="laverdet/alpine-arm64" intended="v1.0.0"
-      sha="7f0f72ee2f71eb2324e5888e8b6e42b1b53e6160" /> -->
     <action id="release"
       name="softprops/action-gh-release" intended="v3.0.3"
       sha="efb35369e0ad2afab669f228072c1b0d510eae64" />
+    <action id="azure-login"
+      name="azure/login" intended="v3.1.0"
+      sha="a641126d1b8aa4d1fa005f4f92df94a3a4c4c906" />
+
+    <action id="guix-setup" path="./.definition/.github/actions/setup-guix" />
+    <action id="guix-sdk" path="./.github/workflows/guix-ensure-sdk.yml" />
+    <action id="guix-toolchain" path="./.github/workflows/guix-ensure-toolchain.yml" />
+    <action id="guix-assume-verify" path="./.github/workflows/guix-assume-cache-verified-build.yml" />
+    <action id="guix-verify" path="./.github/workflows/guix-verified-build.yml" />
+    <action id="guix-prewarm-cache" path="./.github/workflows/guix-prewarm.yml" />
+
   </registrar>
 
   <toolchain name="msbuild">
