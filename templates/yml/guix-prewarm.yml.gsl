@@ -78,30 +78,7 @@ endfunction
 
 name: Guix Cache Prewarm
 
-on:
-  workflow_dispatch:
-    inputs:
-      definition-repository:
-        description: "Repository that owns the Guix definitions."
-        required: true
-        type: string
-
-      ref:
-        description: "Branch, tag or commit of the definition repository."
-        required: true
-        type: string
-
-  workflow_call:
-    inputs:
-      definition-repository:
-        description: "Repository that owns the Guix definitions."
-        required: true
-        type: string
-
-      ref:
-        description: "Branch, tag or commit of the definition repository."
-        required: true
-        type: string
+on: [ workflow_dispatch, workflow_call ]
 
 permissions:
   contents: read
@@ -125,8 +102,6 @@ jobs:
         with:
           fetch-depth: 1
           path: ".definition"
-          ref: ${{ inputs.ref }}
-          repository: ${{ github.repository_owner }}/${{ inputs.definition-repository }}
           sparse-checkout: |
             .github/actions
 
@@ -164,8 +139,6 @@ jobs:
       host: ${{ matrix.host }}
       toolchain: ${{ matrix.toolchain }}
       runner: ${{ matrix.runner }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
 .   new details as _details
 .     release_sdks(_details, my.repository)
 .     if (count(_details.entry) > 0)
@@ -182,8 +155,6 @@ jobs:
     uses: $(workflow_uses("guix-sdk", my.configuration))
     with:
       sdk: ${{ matrix.sdk }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
 .     endif
 .     delete _details
 .   endnew
