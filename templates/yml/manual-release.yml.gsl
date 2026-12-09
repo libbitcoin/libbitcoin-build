@@ -216,10 +216,6 @@ jobs:
 
     uses: $(workflow_uses("guix-prewarm-cache", my.configuration))
 
-    with:
-      definition-repository: $(my.repository.name)
-      ref: ${{ needs.validate-tags.outputs.$(my.self) }}
-
   # ---------------------------------------------------------------------------
   # Matrix of verified builds
   # ---------------------------------------------------------------------------

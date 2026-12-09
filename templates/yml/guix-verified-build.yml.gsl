@@ -335,8 +335,6 @@ jobs:
       host: ${{ inputs.host }}
       toolchain: ${{ inputs.toolchain }}
       runner: ${{ inputs.image-principle }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ inputs.skip-resolve && inputs.ref-$(my.self) || needs.resolve.outputs.$(my.self) }}
 
   ensure-sdk:
     needs: [resolve]
@@ -344,8 +342,6 @@ jobs:
     uses: $(workflow_uses("guix-sdk", my.configuration))
     with:
       sdk: ${{ inputs.sdk }}
-      definition-repository: $(my.repository.name)
-      ref: ${{ inputs.skip-resolve && inputs.ref-$(my.self) || needs.resolve.outputs.$(my.self) }}
 
   build:
     needs: [resolve, ensure-toolchain, ensure-sdk]
