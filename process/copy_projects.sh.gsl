@@ -41,7 +41,7 @@ if [ "$#" -eq 0 ]; then
         if [ -d "$subdir" ]; then
             subdir_name=\$(basename "$subdir")
 	    echo "Copying '$subdir_name' to '$dest_dir'..."
-	    cp -r "$subdir" "$dest_dir/"
+	    cp -r "${subdir%/}" "$dest_dir/"
         fi
     done
 else
@@ -53,7 +53,7 @@ else
             for substring in "$@"; do
                 if [[ "$subdir_name" == *"$substring"* ]]; then
                     echo "Copying '$subdir_name' to '$dest_dir'..."
-                    cp -r "$subdir" "$dest_dir/"
+                    cp -r "${subdir%/}" "$dest_dir/"
                     copied=\$((copied + 1))
                     break
                 fi
