@@ -5097,6 +5097,7 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
         <job type="shell" name="presets" script="builds/cmake/install-presets.sh" />
         <job type="msvc" name="msvc" script="builds\msvc\build-msvc.cmd" />
 
+        <trigger value="workflow_dispatch" />
         <trigger value="pull_request">
           <include path="builds/cmake" />
           <include path="builds/gnu" />
@@ -5119,7 +5120,6 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
           <exclude file="builds/gnu/NEWS" />
           <exclude file="builds/gnu/README" />
         </trigger>
-        <trigger value="workflow_dispatch" />
 
         <error name="LastTest" logpath="Testing/Temporary/LastTest.log" />
         <error name="test-suite" logpath="test-suite.log" />
