@@ -1465,6 +1465,7 @@ $(my.indent)msg_verbose "*** SANITIZED: ${CONFIGURE_OPTIONS[*]}"
 .   my.install = define_sanitize_input.install
 .
 
+    ARCHITECTURE=\$(uname -m)
     OS=\$(uname -s)
 
     # defaults and sanitization: script static options
@@ -1736,7 +1737,11 @@ $(my.indent)msg_verbose "*** SANITIZED: ${CONFIGURE_OPTIONS[*]}"
 .   if defined(my.meta->hardware) & is_defined_positive(my.meta->hardware, "enabled")
     # HARDWARE_OPTIMIZED
     if [[ "${HARDWARE_OPTIMIZED}" == "yes" ]]; then
-        ARCHTUNE="-march=native -mtune=native"
+        if [[ ${OS} == Darwin ]] && [[ ${ARCHITECTURE} == arm64 ]]; then
+            ARCHTUNE="-mcpu=native -mtune=native"
+        else
+            ARCHTUNE="-march=native -mtune=native"
+        fi
     fi
 .
 .       new platforms as _platforms
