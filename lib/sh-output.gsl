@@ -139,6 +139,11 @@ remove_directory_force()
 .
 .macro global.initialize_environment()
 
+if [ -z "${BASH_VERSION}" ]; then
+    echo "FATAL ERROR: This script requires bash." >&2
+    exit 1
+fi
+
 OPTS_ENABLE="set -eo pipefail"
 OPTS_DISABLE="set +e"
 
