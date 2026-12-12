@@ -56,7 +56,10 @@ function generate_ci_yml(configuration, id)
             notify(my.out_file)
             output(my.out_file)
 
-            emit_ci_yml(my.template, my.configuration, _repository)
+            new dependencies as _dependencies
+                release_dependencies(_dependencies, _repository, my.configuration)
+                emit_ci_yml(my.template, my.configuration, _repository, _dependencies)
+            endnew
 
             close
         endif
@@ -273,10 +276,11 @@ endfunction
 .endtemplate
 .template 1
 .
-.macro emit_ci_yml(meta, configuration, repository)
+.macro emit_ci_yml(meta, configuration, repository, dependencies)
 .   define my.meta = emit_ci_yml.meta
 .   define my.configuration = emit_ci_yml.configuration
 .   define my.repository = emit_ci_yml.repository
+.   define my.dependencies = emit_ci_yml.dependencies
 .
 .   define my.github = my.configuration->registrar(this.id = "dependency", this)->dependency(this.name = my.repository.name, this)->github
 .
@@ -287,12 +291,22 @@ name: $(my.meta->workflow.name)
 on:
 .   for my.meta->workflow.trigger as _trigger
   $(_trigger.value):
+.       if (_trigger.value = "workflow_dispatch")
+    inputs:
+.           for my.dependencies.dependency as _dependency by _dependency.name
+      ref-$(short_name(_dependency.name)):
+        description: "$(_dependency.name) branch, tag, or commit."
+        required: false
+        type: string
+.           endfor
+.       endif
 .       if (_trigger.value = "pull_request")
     types: [opened, synchronize, reopened, closed]
 .       endif
 .       if (_trigger.value = "push")
     branches:
       - '**'
+
     tags-ignore:
       - '**'
 .       endif
@@ -301,6 +315,7 @@ on:
 .               populate_project_paths(_paths, my.meta, my.configuration, \
                     my.repository, _trigger)
 .               if (count(_paths.path) > 0) | (count(_trigger.exclude) > 0)
+
     paths:
 .                   for _paths.path as _path by _path.value
       - '$(_path.value)/**'
@@ -357,6 +372,73 @@ jobs:
 .#            gh api --method POST \\
 .#              -H "Accept: application/vnd.github+json" \
 .#              "/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"
+
+  resolve:
+    runs-on: ubuntu-latest
+
+    outputs:
+      $(pad("branch:", 14, " "))${{ steps.resolve.outputs.branch }}
+.           for my.dependencies.dependency as _dependency by _dependency.name
+      $(pad("sha-$(short_name(_dependency.name)):", 14, " "))${{ steps.resolve.outputs.$(short_name(_dependency.name)) }}
+.           endfor
+
+    steps:
+      - name: Resolve refs / compute branch
+        id: resolve
+        shell: bash
+        env:
+          $(pad("OWNER:", 14, " "))${{ github.repository_owner }}
+          # inputs are empty on push/PR; only populated on workflow_dispatch
+.           for my.dependencies.dependency as _dependency by _dependency.name
+          $(pad("REF_$(short_name(_dependency.name)):", 14, " "))${{ inputs.ref-$(short_name(_dependency.name)) }}
+.           endfor
+
+        run: |
+          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
+            BRANCH="$GITHUB_HEAD_REF"
+          else
+            BRANCH="$GITHUB_REF_NAME"
+          fi
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "branch: ${BRANCH}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          resolve_one() {
+            local REPO="$1"
+            local REF="$2"
+            local FALLBACK="$3"   # what to use when REF is empty
+
+            if [[ -z "${REF}" ]]; then
+              echo "${REPO}=${FALLBACK}" >> "$GITHUB_OUTPUT"
+              echo "libbitcoin-${REPO} (fallback) ${FALLBACK}" | tee -a "$GITHUB_STEP_SUMMARY"
+              return
+            fi
+
+            local REFS SHA
+            REFS=\$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \\
+              "refs/heads/${REF}" "refs/tags/${REF}" "refs/tags/${REF}^{}" 2>/dev/null || true)
+
+            SHA=\$(echo "${REFS}" | awk '/\\^\\{\\}$/ { print $1 }')
+            SHA=${SHA:-\$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+
+            if [[ -z "${SHA}" ]]; then
+              if [[ "${REF}" =~ ^[0-9a-f]{7,40}$ ]]; then
+                SHA="${REF}"
+              else
+                echo "::error::libbitcoin-${REPO} has no branch, tag, or commit '${REF}'."
+                exit 1
+              fi
+            fi
+
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "libbitcoin-${REPO} ${REF} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+
+.           for my.dependencies.dependency as _depend by _depend.name
+.               define my.name = short_name(_depend.name)
+.               define my.default = !(_depend.name = my.repository.name) ?? \
+                    "${BRANCH}" ? "${GITHUB_SHA}"
+          $(pad("resolve_one $(my.name)", 22, " "))$(pad("${REF_$(my.name)}", 18, " "))$(my.default)
+.           endfor
 
 .   new list as _list
 .       canonical_dependency_list(_list, my.repository, my.configuration)
@@ -429,6 +511,8 @@ jobs:
 .   endif
 
   $(my.job.name):
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -468,16 +552,6 @@ jobs:
     runs-on: ${{ matrix.image }}
 
     steps:
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
-
       - name: Set msbuild path
         uses: $(workflow_uses("setup-msbuild", my.configuration))
         with:
@@ -494,9 +568,8 @@ jobs:
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
-          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.$(short_name(_depend.name)) }}
 .       if !(_depend.name = my.repository.name)
-          ref: ${{ steps.get-branch.outputs.branch }}
           repository: ${{ github.repository_owner }}/$(_depend.name)
 .       else
           repository: ${{ github.repository }}
@@ -626,6 +699,8 @@ jobs:
 .
 
   $(my.job.name):
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
@@ -715,22 +790,8 @@ jobs:
         shell: sh
         run: |
           apk add --no-cache bash git build-base autoconf automake libtool pkgconf linux-headers ${{ matrix.package || '' }}
-
 .   endif
-      - name: Get branch name
-        id: get-branch
-        shell: bash
-        run: |
-          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
-            echo "branch=$GITHUB_HEAD_REF" >> $GITHUB_OUTPUT
-          else
-            echo "branch=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
-          fi
 .
-.   define my.checkout = my.configuration->registrar(this.id = "actions", this)->action(this.id = "checkout", this)
-.   require(my.checkout, "action", "name")
-.   require(my.checkout, "action", "intended")
-.   require(my.checkout, "action", "sha")
 .   for my.dependencies.dependency as _depend where defined(_depend->github) & (_depend->github.owner = "libbitcoin")
 
       - name: Checkout repository [$(_depend.name)]
@@ -742,8 +803,8 @@ jobs:
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
+          ref: ${{ needs.resolve.outputs.$(short_name(_depend.name)) }}
 .       if !(_depend.name = my.repository.name)
-          ref: ${{ steps.get-branch.outputs.branch }}
           repository: ${{ github.repository_owner }}/$(_depend.name)
 .       else
           repository: ${{ github.repository }}
