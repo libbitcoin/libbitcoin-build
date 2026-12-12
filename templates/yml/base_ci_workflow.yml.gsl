@@ -511,6 +511,8 @@ jobs:
 .   endif
 
   $(my.job.name):
+    needs: [ resolve ]
+
     if: github.event_name != 'pull_request' || github.event.action != 'closed'
 
     strategy:
