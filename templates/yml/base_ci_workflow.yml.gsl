@@ -429,7 +429,8 @@ jobs:
               fi
             fi
 
-            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+            echo "sha-${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+
             echo "libbitcoin-${REPO} ${REF} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
@@ -568,7 +569,7 @@ jobs:
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
-          ref: ${{ needs.resolve.outputs.$(short_name(_depend.name)) }}
+          ref: ${{ needs.resolve.outputs.sha-$(short_name(_depend.name)) }}
 .       if !(_depend.name = my.repository.name)
           repository: ${{ github.repository_owner }}/$(_depend.name)
 .       else
@@ -803,7 +804,7 @@ jobs:
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
-          ref: ${{ needs.resolve.outputs.$(short_name(_depend.name)) }}
+          ref: ${{ needs.resolve.outputs.sha-$(short_name(_depend.name)) }}
 .       if !(_depend.name = my.repository.name)
           repository: ${{ github.repository_owner }}/$(_depend.name)
 .       else
