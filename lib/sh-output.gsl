@@ -13,7 +13,7 @@
 ###############################################################################
 
 function global.shebang(interpreter)
-    write_line("#!/bin/$(my.interpreter)")
+    write_line("#!/usr/bin/env $(my.interpreter)")
 endfunction
 
 .endtemplate
@@ -138,6 +138,11 @@ remove_directory_force()
 .endmacro
 .
 .macro global.initialize_environment()
+
+if [ -z "${BASH_VERSION}" ]; then
+    echo "FATAL ERROR: This script requires bash." >&2
+    exit 1
+fi
 
 OPTS_ENABLE="set -eo pipefail"
 OPTS_DISABLE="set +e"
