@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
 
+env:
+  TAG: ${{ github.event.inputs.tag }}
+
 jobs:
 
   version:
@@ -29,7 +32,6 @@ jobs:
         id: version
         shell: bash
         run: |
-          TAG="${{ github.event.inputs.tag }}"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
   fetch:
@@ -48,7 +50,7 @@ jobs:
           PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
         run: >
           bash libbitcoin-server/.github/packaging/fetch.sh
-          "${{ github.event.inputs.tag }}"
+          "${TAG}"
           binaries
           selector-linux-x64 bs-linux-x64 bs-linux-x64-avx2-shani
           selector-linux-arm64 bs-linux-arm64 bs-linux-arm64-sha2
@@ -504,7 +506,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release upload "${{ github.event.inputs.tag }}"
+          gh release upload "${TAG}"
           --repo "${{ github.repository }}"
           --clobber
           packages/*
