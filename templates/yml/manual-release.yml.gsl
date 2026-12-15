@@ -698,7 +698,8 @@ jobs:
 .       define my.name = short_name(_dependency.name)
             - ${{ github.repository_owner }}/$(_dependency.name) [${{ github.event.inputs.tag-$(my.name) }}](https://github.com/${{ github.repository_owner }}/$(_dependency.name)/tree/${{ github.event.inputs.tag-$(my.name) }})
 .   endfor
-            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && format(fromJSON('"\\nSigned with:\\n{0}"'), vars.PGP_PUBLIC_KEY) || '' }}
+            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && 'Signed with .asc file below.' }}
+.#            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && format(fromJSON('"\\nSigned with:\\n{0}"'), vars.PGP_PUBLIC_KEY) || '' }}
 .endmacro # emit_manual_release_yml
 .
 .endtemplate
