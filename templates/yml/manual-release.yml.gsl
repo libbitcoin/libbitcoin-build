@@ -621,6 +621,15 @@ jobs:
 
           echo "✅ All signatures successfully verified with the provided public key."
 
+      - name: Export public key to artifacts
+        if: ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' }}
+        working-directory: artifacts
+        env:
+          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+        run: |
+          echo "Exporting public key..."
+          echo "$PUBLIC_KEY" > public_key.asc
+
       - name: Upload signed artifacts
         uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
@@ -680,6 +689,7 @@ jobs:
           overwrite_files: false
           files: |
             release/*/*
+            release/*.asc
           body: |
             **$(my.repository.name) [${{ github.event.inputs.tag-$(my.self) }}](https://github.com/${{ github.repository_owner }}/$(my.repository.name)/tree/${{ github.event.inputs.tag-$(my.self) }})**
 
