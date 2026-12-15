@@ -738,6 +738,9 @@ jobs:
             cxx: "$(compiler(_job, _entry, "cxx"))"
             flags: "$(flags(_job, _entry))"
             coverage: "$(defined(_job.coverage) ?? _job.coverage ? "")"
+.               if defined(_job.coverage)
+            coverage_flags: "$(conditional_flags("coverage", _job.coverage, _job, _entry))"
+.               endif
 .
 .               define my.package = element_property_concat("package", "name", _entry)
 .               if !(my.package = "")
@@ -769,49 +772,50 @@ jobs:
 .       endfor
 
     runs-on: ${{ matrix.image }}
-.   if defined(my.job.container)
+.       if defined(my.job.container)
     container:
       image: $(my.job.container)
       volumes:
         - ${{ github.workspace }}:${{ github.workspace }}
-.   endif
+.       endif
 
     env:
       CC: '${{ matrix.cc }}'
       CXX: '${{ matrix.cxx }}'
-      CFLAGS: '${{ matrix.flags }}'
-      CXXFLAGS: '${{ matrix.flags }}'
-.   if my.cross
+.       if my.cross
       QEMU_LD_PREFIX: "${{ matrix.host && format('/usr/{0}', matrix.host) || '' }}"
-.   endif
+.       endif
 
     steps:
-.   if defined(my.job.container)
+.       if defined(my.job.container)
       - name: Prepare toolchain [alpine]
         shell: sh
         run: |
           apk add --no-cache bash git build-base autoconf automake libtool pkgconf linux-headers ${{ matrix.package || '' }}
-.   endif
+.       endif
 .
-.   for my.dependencies.dependency as _depend where defined(_depend->github) & (_depend->github.owner = "libbitcoin")
+.       for my.dependencies.dependency as _depend where defined(_depend->github) & (_depend->github.owner = "libbitcoin")
+.
+.           if !first() | defined(my.job.container)
 
+.           endif
       - name: Checkout repository [$(_depend.name)]
         id: checkout-$(_depend.name)
-.       if !(_depend.name = my.repository.name)
+.           if !(_depend.name = my.repository.name)
         continue-on-error: true
-.       endif
+.           endif
         uses: $(workflow_uses("checkout", my.configuration))
         with:
           fetch-depth: 1
           path: '$(_depend.name)'
           ref: ${{ needs.resolve.outputs.sha-$(short_name(_depend.name)) }}
-.       if !(_depend.name = my.repository.name)
+.           if !(_depend.name = my.repository.name)
           repository: ${{ github.repository_owner }}/$(_depend.name)
-.       else
+.           else
           repository: ${{ github.repository }}
-.       endif
+.           endif
 .
-.       if !(_depend.name = my.repository.name)
+.           if !(_depend.name = my.repository.name)
 
       - name: Checkout repository [$(_depend.name)] cleanup on failure
         continue-on-error: true
@@ -820,17 +824,17 @@ jobs:
         run: |
           rm -rf "${{ github.workspace }}/$(_depend.name)"
 .
-.       endif
-
-.   endfor
-.   if !defined(my.job.container)
+.           endif
+.       endfor
+.
+.       if !defined(my.job.container)
 
       - name: Prepare toolchain [linux]
         if: ${{ startsWith(matrix.image, 'ubuntu') }}
         shell: bash
         run: |
           sudo apt-get update
-.   emit_conditional_add_ppa("          ", my.repository)
+.           emit_conditional_add_ppa("          ", my.repository)
           sudo apt-get install git build-essential autoconf automake libtool pkg-config ${{ matrix.package || '' }}
           if [[ "${{ matrix.coverage }}" == "lcov" ]]; then
               sudo apt-get install lcov
@@ -873,7 +877,7 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value $llvm
           & (Join-Path $llvm 'clang-cl.exe') --version
 
-.   endif
+.       endif
       - name: Environmental Computation
         shell: bash
         run: |
@@ -887,8 +891,8 @@ jobs:
           fi
 .       endif
 .
-.   require(my.job, "job", "script")
-.   if my.sysroot
+.       require(my.job, "job", "script")
+.       if my.sysroot
 
       - name: Prepare sysroot [cross]
         if: ${{ matrix.sysroot }}
@@ -905,8 +909,8 @@ jobs:
           done
           chmod -R u+rwX /tmp/sysroot
           find /tmp/sysroot -name '*.la' -delete
-.   endif
-.   if my.cross
+.       endif
+.       if my.cross
 
       - name: Verify emulation [cross]
         if: ${{ matrix.host }}
@@ -920,7 +924,7 @@ jobs:
                 "${{ matrix.options }}" != *"--build-skip-test-run"* ]]; then
             ./emulation
           fi
-.   endif
+.       endif
 
       - name: Register warning matcher
         shell: bash
@@ -930,40 +934,13 @@ jobs:
           EOF
           echo "::add-matcher::$RUNNER_TEMP/warning-matcher.json"
 
-      - name: Execute installation
-        shell: bash
-        working-directory: '$(my.repository.name)'
-.   if my.cross_tests
-        env:
-          MAKEFLAGS: "${{ matrix.host && 'TESTS=' || '' }}"
-.   endif
-        run: >
-          ./$(my.job.script)
-          --build-use-local-src
-          --build-src-dir="${{ github.workspace }}"
-.       if (my.job.name = "presets")
-          --build-preset="${{ matrix.preset }}"
-.       else
-          --prefix="${{ github.workspace }}/prefix"
-.           if my.cross_tests
-          ${{ !matrix.host && '--build-post-install-clean' || '' }}
-.           else
-          --build-post-install-clean
-.           endif
-          --build-obj-dir="obj"
-          --build-obj-dir-relative
-          --build-config="${{ matrix.config }}"
-          --build-link="${{ matrix.link }}"
-.       endif
-.       for _buildset.build as _build
-          ${{ matrix.$(_build.name) }}
-.       endfor
-          ${{ matrix.options }}
-.       if my.cross
-          ${{ matrix.host && format('--host={0}', matrix.host) || '' }}
-.       endif
+      - name: Execute installation - dependencies
+.       emit_install_script_execute_step(my.job, my.repository, "dependencies", my.cross, my.cross_tests, _buildset, "")
+
+      - name: Execute installation - target
+.       emit_install_script_execute_step(my.job, my.repository, "target", my.cross, my.cross_tests, _buildset, "${{ matrix.coverage_flags }}")
 .   endnew
-.
+
 .   if my.cross_tests
 .       require(my.repository, "repository", "name")
 .       define my.testname = my.repository->test.name
@@ -1052,6 +1029,57 @@ $(my.indent)fi
 .       endfor
 .   endnew
 .endmacro # emit_conditional_add_ppa
+.
+.macro emit_install_script_execute_step(job, repository, limit, \
+    cross, cross_tests, buildset, augment_flags)
+.
+.   define my.job  = emit_install_script_execute_step.job
+.   define my.repository  = emit_install_script_execute_step.repository
+.   define my.limit  = emit_install_script_execute_step.limit
+.   define my.cross = emit_install_script_execute_step.cross
+.   define my.cross_tests = emit_install_script_execute_step.cross_tests
+.   define my.buildset = emit_install_script_execute_step.buildset
+.   define my.augment_flags = emit_install_script_execute_step.augment_flags
+.
+.   define my.flags = is_empty(my.augment_flags) ?? \
+        "'${{ matrix.flags }}'" ? \
+        "'${{ matrix.flags }} $(my.augment_flags)'"
+.
+        shell: bash
+        working-directory: '$(my.repository.name)'
+        env:
+          CFLAGS: $(my.flags)
+          CXXFLAGS: $(my.flags)
+.   if my.cross_tests
+          MAKEFLAGS: "${{ matrix.host && 'TESTS=' || '' }}"
+.   endif
+        run: >
+          ./$(my.job.script)
+          --build-use-local-src
+          --build-src-dir="${{ github.workspace }}"
+.   if (my.job.name = "presets")
+          --build-preset="${{ matrix.preset }}"
+.   else
+          --prefix="${{ github.workspace }}/prefix"
+          --build-limit=$(my.limit)
+.           if my.cross_tests
+          ${{ !matrix.host && '--build-post-install-clean' || '' }}
+.       else
+          --build-post-install-clean
+.       endif
+          --build-obj-dir="obj"
+          --build-obj-dir-relative
+          --build-config="${{ matrix.config }}"
+          --build-link="${{ matrix.link }}"
+.   endif
+.       for my.buildset.build as _build
+          ${{ matrix.$(_build.name) }}
+.   endfor
+          ${{ matrix.options }}
+.   if my.cross
+          ${{ matrix.host && format('--host={0}', matrix.host) || '' }}
+.   endif
+.endmacro # emit_install_script_execute_step
 .
 .endtemplate
 
