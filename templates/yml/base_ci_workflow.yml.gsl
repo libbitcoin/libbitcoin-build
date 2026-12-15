@@ -937,6 +937,13 @@ jobs:
       - name: Execute installation - dependencies
 .       emit_install_script_execute_step(my.job, my.repository, "dependencies", my.cross, my.cross_tests, _buildset, "")
 
+      - name: Inventory potential intermediate state
+        shell: bash
+        working-directory: '$(my.repository.name)'
+        run: |
+          du -h
+          ls -lahR
+
       - name: Execute installation - target
 .       emit_install_script_execute_step(my.job, my.repository, "target", my.cross, my.cross_tests, _buildset, "${{ matrix.coverage_flags }}")
 .   endnew
@@ -1062,7 +1069,7 @@ $(my.indent)fi
 .   else
           --prefix="${{ github.workspace }}/prefix"
           --build-limit=$(my.limit)
-.           if my.cross_tests
+.       if my.cross_tests
           ${{ !matrix.host && '--build-post-install-clean' || '' }}
 .       else
           --build-post-install-clean
