@@ -896,6 +896,10 @@ jobs:
           if [[ "${{ matrix.preset }}" == *shared* && "${{ matrix.image }}" != windows* ]]; then
               echo "LDFLAGS=-Wl,-rpath,${{ github.workspace }}/prefix/lib" >> $GITHUB_ENV
           fi
+.       elsif (my.job.name = "cmake")
+          if [[ "${{ matrix.link }}" == "dynamic" && "${{ matrix.image }}" != macos* ]]; then
+              echo "LDFLAGS=-Wl,-rpath,${{ github.workspace }}/prefix/lib" >> $GITHUB_ENV
+          fi
 .       else
           if [[ "${{ matrix.link }}" == "dynamic" ]]; then
               echo "LDFLAGS=-Wl,-rpath,${{ github.workspace }}/prefix/lib" >> $GITHUB_ENV
