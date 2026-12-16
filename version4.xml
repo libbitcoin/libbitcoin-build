@@ -498,6 +498,32 @@
         <known path="test/crypto/xsalsa20_poly1305.cpp" flag="Wstringop-overflow=" />
       </warnings>
 
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" program="selector" symbols="false" />
+      </entry>
+
+      <entry>
+        <linkflag value="-static-libstdc++ -static-libgcc" />
+        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" program="selector" symbols="false" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" program="selector" symbols="false" />
+      </entry>
+
+      <entry deployment_target="13.3">
+        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" program="selector" symbols="false" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" program="selector" symbols="false" />
+      </entry>
+
+      <entry>
+        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" program="selector" symbols="false" />
+      </entry>
+
       <entry image="windows-latest" platform="x64" version="vs2026" tests="*">
         <job name="msvc" configuration="StaticRelease" />
         <job name="msvc" configuration="StaticDebug" gate="true" />
@@ -620,9 +646,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />
@@ -1140,9 +1168,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />
@@ -1594,9 +1624,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />
@@ -2047,9 +2079,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />
@@ -2606,9 +2640,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />
@@ -3038,32 +3074,6 @@
         <job name="cmake" config="release" link="static" release="true" basename="bs-windows-arm64-sha3" host="aarch64-pc-windows-msvc" />
       </entry>
 
-      <entry>
-        <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
-      <entry>
-        <linkflag value="-static-libstdc++ -static-libgcc" />
-        <job name="cmake" config="release" link="static" release="true" basename="selector-linux-arm64" host="aarch64-linux-gnu" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
-      <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-x64" host="x86_64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
-      <entry deployment_target="13.3">
-        <job name="cmake" config="release" link="static" release="true" basename="selector-macos-arm64" host="arm64-apple-darwin" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
-      <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-x64" host="x86_64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
-      <entry>
-        <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" project="libbitcoin-system" program="selector" symbols="false" />
-      </entry>
-
       <!-- freebsd x86_64 (cross compiled) -->
       <entry image="ubuntu-24.04">
         <compiler lang="c" name="clang-18 --target=x86_64-unknown-freebsd15.1 --sysroot=/tmp/sysroot -fuse-ld=lld -Wno-unused-command-line-argument" />
@@ -3412,9 +3422,11 @@
 
         <job name="gnu" config="debug" link="dynamic" />
         <job name="gnu" config="debug" link="static" coverage="lcov" gate="true">
-          <flag value="--coverage" />
-          <flag value="-fprofile-update=atomic" />
-          <flag value="-fno-inline" />
+          <conditional on="coverage" value="lcov">
+            <flag value="--coverage" />
+            <flag value="-fprofile-update=atomic" />
+            <flag value="-fno-inline" />
+          </conditional>
         </job>
         <job name="gnu" config="release" link="dynamic" />
         <job name="gnu" config="release" link="static" />

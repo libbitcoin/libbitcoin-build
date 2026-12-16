@@ -852,6 +852,45 @@ function flags(job, entry)
     return join(my.e_flags, my.j_flags, " ")
 endfunction
 
+function collect(result, container, childname)
+    define my.result = collect.result
+    define my.container = collect.container
+    define my.childname = collect.childname
+
+    for my.container.$(my.childname) as _child
+        copy _child to my.result
+    endfor
+endfunction
+
+function conditional_flags(on, value, job, entry)
+    define my.on = conditional_flags.on
+    define my.value = conditional_flags.value
+    define my.job = conditional_flags.job
+    define my.entry = conditional_flags.entry
+
+    define my.result = ""
+    new conditions as _conditions
+        collect(_conditions, my.job, "conditional")
+        collect(_conditions, my.entry, "conditional")
+
+        for _conditions.conditional as _c
+            if (defined(_c.on) & (_c.on = my.on) & \
+                defined(_c.value) & (_c.value = my.value))
+
+                collect_flags(_c)
+
+                define my.flags = collect_flags(_c)
+                my.result = !is_empty(my.result) ?? \
+                    join(my.result, my.flags, " ") ? my.flags
+            endif
+        endfor
+
+        delete _conditions
+    endnew
+
+    return my.result
+endfunction
+
 function element_property_concat(element_name, property_name, container, seed, separator)
     define my.element_name = element_property_concat.element_name
     define my.property_name = element_property_concat.property_name

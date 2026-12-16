@@ -226,7 +226,9 @@ jobs:
     if: |
       ${{ always()
         && ((needs.prewarm-cache.result == 'success')
-        || (needs.prewarm-cache.result == 'skipped')) }}
+          || (needs.prewarm-cache.result == 'skipped'))
+        && (needs.validate-tags.result == 'success')
+        }}
 
     permissions:
       contents: read
@@ -307,7 +309,7 @@ jobs:
     if: |
       ${{ always()
         && !cancelled()
-        && (needs.guix-verified-build.result != 'failure') }}
+        && (needs.guix-verified-build.result == 'success') }}
 
     environment: release
 
@@ -621,12 +623,23 @@ jobs:
 
           echo "✅ All signatures successfully verified with the provided public key."
 
+      - name: Export public key to artifacts
+        if: ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' }}
+        working-directory: artifacts
+        env:
+          PUBLIC_KEY: ${{ vars.PGP_PUBLIC_KEY }}
+        run: |
+          echo "Exporting public key..."
+          echo "$PUBLIC_KEY" > public_key.asc
+
       - name: Upload signed artifacts
         uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
           if-no-files-found: error
           name: $(my.self)-${{ github.event.inputs.tag-$(my.self) }}-release-artifacts
-          path: artifacts/*/*
+          path: |
+            artifacts/*/*
+            artifacts/*.asc
           retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
 
   # ---------------------------------------------------------------------------
@@ -680,6 +693,7 @@ jobs:
           overwrite_files: false
           files: |
             release/*/*
+            release/*.asc
           body: |
             **$(my.repository.name) [${{ github.event.inputs.tag-$(my.self) }}](https://github.com/${{ github.repository_owner }}/$(my.repository.name)/tree/${{ github.event.inputs.tag-$(my.self) }})**
 
@@ -688,7 +702,8 @@ jobs:
 .       define my.name = short_name(_dependency.name)
             - ${{ github.repository_owner }}/$(_dependency.name) [${{ github.event.inputs.tag-$(my.name) }}](https://github.com/${{ github.repository_owner }}/$(_dependency.name)/tree/${{ github.event.inputs.tag-$(my.name) }})
 .   endfor
-            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && format(fromJSON('"\\nSigned with:\\n{0}"'), vars.PGP_PUBLIC_KEY) || '' }}
+            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && 'Signed with public_key.asc file below.' }}
+.#            ${{ vars.PGP_SIGNING_ENABLED != '' && vars.PGP_PUBLIC_KEY != '' && format(fromJSON('"\\nSigned with:\\n{0}"'), vars.PGP_PUBLIC_KEY) || '' }}
 .endmacro # emit_manual_release_yml
 .
 .endtemplate
