@@ -28,9 +28,11 @@ The following files are generated or copied by `libbitcoin-build` from `version4
 * [libbitcoin-server/toolchains.scm](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/guix/toolchains.scm)
 
 ## .github/packaging/debian/\*:
+* [libbitcoin-explorer/control.in](https://github.com/libbitcoin/libbitcoin-explorer/blob/master/.github/packaging/debian/control.in)
 * [libbitcoin-server/control.in](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/debian/control.in)
 * [libbitcoin-server/postinst.in](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/debian/postinst.in)
 * [libbitcoin-server/prerm](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/debian/prerm)
+* [libbitcoin-system/control.in](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/packaging/debian/control.in)
 
 ## .github/packaging/docker/\*:
 * [libbitcoin-server/Dockerfile](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/docker/Dockerfile)
@@ -38,10 +40,14 @@ The following files are generated or copied by `libbitcoin-build` from `version4
 * [libbitcoin-server/entrypoint.sh](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/docker/entrypoint.sh)
 
 ## .github/packaging/fetch.sh:
+* [libbitcoin-explorer/fetch.sh](https://github.com/libbitcoin/libbitcoin-explorer/blob/master/.github/packaging/fetch.sh)
 * [libbitcoin-server/fetch.sh](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/fetch.sh)
+* [libbitcoin-system/fetch.sh](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/packaging/fetch.sh)
 
 ## .github/packaging/homebrew/\*:
+* [libbitcoin-explorer/libbitcoin-explorer.rb.in](https://github.com/libbitcoin/libbitcoin-explorer/blob/master/.github/packaging/homebrew/libbitcoin-explorer.rb.in)
 * [libbitcoin-server/libbitcoin-server.rb.in](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/homebrew/libbitcoin-server.rb.in)
+* [libbitcoin-system/libbitcoin-system.rb.in](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/packaging/homebrew/libbitcoin-system.rb.in)
 
 ## .github/packaging/startos/\*:
 * [libbitcoin-server/.gitignore](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/packaging/startos/.gitignore)
@@ -98,7 +104,9 @@ The following files are generated or copied by `libbitcoin-build` from `version4
 * [libbitcoin-system/ci.yml](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/workflows/ci.yml)
 
 ## .github/workflows/distribute.yml:
+* [libbitcoin-explorer/distribute.yml](https://github.com/libbitcoin/libbitcoin-explorer/blob/master/.github/workflows/distribute.yml)
 * [libbitcoin-server/distribute.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/distribute.yml)
+* [libbitcoin-system/distribute.yml](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/workflows/distribute.yml)
 
 ## .github/workflows/double-build.yml:
 * [libbitcoin-server/double-build.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/double-build.yml)
@@ -116,7 +124,9 @@ The following files are generated or copied by `libbitcoin-build` from `version4
 * [libbitcoin-server/manual-release.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/manual-release.yml)
 
 ## .github/workflows/package-release.yml:
+* [libbitcoin-explorer/package-release.yml](https://github.com/libbitcoin/libbitcoin-explorer/blob/master/.github/workflows/package-release.yml)
 * [libbitcoin-server/package-release.yml](https://github.com/libbitcoin/libbitcoin-server/blob/master/.github/workflows/package-release.yml)
+* [libbitcoin-system/package-release.yml](https://github.com/libbitcoin/libbitcoin-system/blob/master/.github/workflows/package-release.yml)
 
 ## .github/workflows/version-tag.yml:
 * [libbitcoin-database/version-tag.yml](https://github.com/libbitcoin/libbitcoin-database/blob/master/.github/workflows/version-tag.yml)
