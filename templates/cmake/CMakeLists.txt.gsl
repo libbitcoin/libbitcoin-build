@@ -1500,15 +1500,18 @@ $(my.indent)endif()
 .       endfor
 .   endif
 .
-.   # Linking main first runs its initializers (hardware check) first.
+.   # Linking baseline (or main) first runs its initializer (hardware check) first.
 .   if (has_sources & (name(my.target) = "binary"))
 .       define my.list = "$(my.target.name:c)_SOURCES"
-.       define my.main = "$(my.target.name:c)_MAIN"
+.       define my.source = my.target->sources.baseline? "main.cpp"
+.       define my.stem = string.replace(my.source, ".cpp|")
+.       define my.first = "$(my.target.name:c)_$(my.stem:upper)"
+.       define my.regex = "/" + string.replace(my.source, ".|[.]") + "$"
 
-$(my.indent)set( $(my.main) ${$(my.list)} )
-$(my.indent)list( FILTER $(my.main) INCLUDE REGEX "/main[.]cpp$" )
-$(my.indent)list( FILTER $(my.list) EXCLUDE REGEX "/main[.]cpp$" )
-$(my.indent)list( PREPEND $(my.list) ${$(my.main)} )
+$(my.indent)set( $(my.first) ${$(my.list)} )
+$(my.indent)list( FILTER $(my.first) INCLUDE REGEX "$(my.regex)" )
+$(my.indent)list( FILTER $(my.list) EXCLUDE REGEX "$(my.regex)" )
+$(my.indent)list( PREPEND $(my.list) ${$(my.first)} )
 .   endif
 
 $(my.indent)target_sources( $(my.target.name) 
