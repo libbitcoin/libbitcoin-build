@@ -535,6 +535,7 @@ endfunction
 .       emit_option_defaults(my.target, 0)
 .       emit_option_implications(my.target, 0)
 .       emit_arch_rules(my.target, my.msvc)
+.       emit_baseline(my.target, my.msvc)
 .       emit_option_info(my.target, 0, "OptionInfo")
 .       emit_linkage_info(_dependencies)
 .       delete _dependencies
@@ -766,6 +767,37 @@ endfunction
 .   endfor
 .
 .endmacro # emit_arch_rules
+.
+.# Compile the baseline source without /arch, with the macros that the configured
+.# level would define. Items are not yet defined here, so this requires a target.
+.macro emit_baseline(target, msvc)
+.   define my.target = emit_baseline.target
+.   define my.msvc = emit_baseline.msvc
+.
+.   for my.target.sources as _sources where defined(_sources.baseline)
+.       define my.stem = string.replace(_sources.baseline, ".cpp|")
+
+  <Target Name="Baseline" BeforeTargets="ClCompile" Condition="'\$(PlatformToolset)' != 'ClangCL'">
+    <ItemGroup>
+      <ClCompile Condition="'%(Filename)' == '$(my.stem)'">
+        <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
+.       for my.msvc.arch as _arch
+.           define my.defines = ""
+.           for _arch.level as _level
+.               for _level.define as _define
+.                   my.defines = join(my.defines, _define.value, ";")
+.               endfor
+.               if !(my.defines = "")
+        <PreprocessorDefinitions Condition="'\$(Option-arch)' == '$(_level.value)'">$(my.defines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+.               endif
+.           endfor
+.       endfor
+      </ClCompile>
+    </ItemGroup>
+  </Target>
+.   endfor
+.
+.endmacro # emit_baseline
 .
 .macro emit_option_info(target, public, title)
 .   define my.target = emit_option_info.target

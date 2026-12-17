@@ -154,19 +154,6 @@ function annotate_conflicts(items)
     endnew
 endfunction
 
-# Mark the source compiled for the base instruction set (see sources.baseline).
-function annotate_baseline(items, target)
-    define my.items = annotate_baseline.items
-    define my.target = annotate_baseline.target
-
-    for my.target.sources as _sources where defined(_sources.baseline)
-        for my.items.item as _item where \
-            ends_with(_item.name, "/$(_sources.path)/$(_sources.baseline)")
-            _item.baseline = 1
-        endfor
-    endfor
-endfunction
-
 function linearize_nuget_packages(packages, toolset, target, repository, configuration)
     define my.packages = linearize_nuget_packages.packages
     define my.toolset = linearize_nuget_packages.toolset
@@ -291,8 +278,7 @@ endfunction
 .           new items as _items
 .               linearize_sources(_items, _files, _substitutions, my.meta->sources, "obj")
 .               annotate_conflicts(_items)
-.               annotate_baseline(_items, my.target)
-.               emit_items("ClCompile", _items, my.item_indent, my.configuration->canonical->msvc)
+.               emit_items("ClCompile", _items, my.item_indent)
 .           endnew
   </ItemGroup>
 .   # ClInclude
@@ -369,48 +355,22 @@ $(my.indent)</ItemGroup>
 .
 .endmacro # emit_project_configuration
 .
-.macro emit_items(item_name, files, indent, msvc)
+.macro emit_items(item_name, files, indent)
 .   define my.item_name = emit_items.item_name
 .   define my.files = emit_items.files
 .   define my.indent = emit_items.indent
-.   define my.msvc = emit_items.msvc?
 .
 .   for my.files.item as _file by _file.name
-.       define my.lineend = (defined(_file.has_conflict) | defined(_file.baseline)) ?? ">" ? " />"
+.       define my.lineend = defined(_file.has_conflict) ?? ">" ? " />"
 $(my.indent)<$(my.item_name) Include="$(path(_file.name))"$(my.lineend)
 .
 .       if defined(_file.has_conflict)
   $(my.indent)<ObjectFileName>\$(IntDir)$(_file.disambiguated)</ObjectFileName>
-.       endif
-.       if defined(_file.baseline)
-.           emit_baseline_settings(my.msvc, "  $(my.indent)")
-.       endif
-.       if (defined(_file.has_conflict) | defined(_file.baseline))
 $(my.indent)</$(my.item_name)>
 .       endif
 .   endfor
 .
 .endmacro # emit_items
-.
-.# Compile without /arch, with the macros that the configured level would define.
-.macro emit_baseline_settings(msvc, indent)
-.   define my.msvc = emit_baseline_settings.msvc
-.   define my.indent = emit_baseline_settings.indent
-.
-$(my.indent)<EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-.   for my.msvc.arch as _arch
-.       define my.defines = ""
-.       for _arch.level as _level
-.           for _level.define as _define
-.               my.defines = join(my.defines, _define.value, ";")
-.           endfor
-.           if !(my.defines = "")
-$(my.indent)<PreprocessorDefinitions Condition="'\$(PlatformToolset)' != 'ClangCL' And '\$(Option-arch)' == '$(_level.value)'">$(my.defines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
-.           endif
-.       endfor
-.   endfor
-.
-.endmacro # emit_baseline_settings
 .
 .macro emit_import_projects(target, repository, configuration, toolchain, toolset, meta, indent)
 .   define my.target = emit_import_projects.target
