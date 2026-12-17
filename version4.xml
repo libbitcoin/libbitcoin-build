@@ -2449,7 +2449,7 @@
       <headers path="console" private="true" recursive="true" root="true">
         <msbuild filter="src" />
       </headers>
-      <sources path="console" recursive="true" root="true">
+      <sources path="console" recursive="true" root="true" baseline="baseline.cpp">
         <msbuild filter="src" />
       </sources>
       <resources path="builds/msvc" recursive="false" root="true">
@@ -3878,13 +3878,24 @@
         <runtime config="release" link="dynamic" value="MultiThreadedDLL" />
         <runtime config="release" link="static" value="MultiThreaded" />
 
-        <!-- Instruction set levels in ascending order. -->
+        <!-- Instruction set levels in ascending order. The defines are those the
+             compiler adds to the preceding level. -->
         <arch platform="x64" default="AVX2">
           <level name="SSE" value="StreamingSIMDExtensions" />
           <level name="SSE2" value="StreamingSIMDExtensions2" />
-          <level name="AVX" value="AdvancedVectorExtensions" />
-          <level name="AVX2" value="AdvancedVectorExtensions2" />
-          <level name="AVX512" value="AdvancedVectorExtensions512" />
+          <level name="AVX" value="AdvancedVectorExtensions">
+            <define value="__AVX__" />
+          </level>
+          <level name="AVX2" value="AdvancedVectorExtensions2">
+            <define value="__AVX2__" />
+          </level>
+          <level name="AVX512" value="AdvancedVectorExtensions512">
+            <define value="__AVX512F__" />
+            <define value="__AVX512BW__" />
+            <define value="__AVX512CD__" />
+            <define value="__AVX512DQ__" />
+            <define value="__AVX512VL__" />
+          </level>
         </arch>
 
         <group name="common" sheet="Common" display="Common Settings">
