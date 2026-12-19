@@ -1,0 +1,96 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin control.in
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+[gsl].shuffle = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+gsl from "../lib/gnu-output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_control_in(configuration)
+    define my.configuration = generate_control_in.configuration
+    require(my.configuration->templates, "templates", "resultpath")
+    define my.scriptname = "$(script)"
+    define my.template = my.configuration->templates->template(.name = "$(my.scriptname)")
+    define my.filename = left(my.scriptname, string.length(my.scriptname) - 4)
+
+    if !defined(my.template)
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+
+    for my.configuration.repository as _repository
+        if defined(_repository->package) & defined(_repository->package->debian)
+            define my.output_path = path_append(my.configuration->templates.resultpath, \
+                path_append(_repository.name, my.template.outpath))
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            create_directory(my.output_path)
+            notify(my.out_file)
+            output(my.out_file)
+
+            emit_control_in(_repository, my.configuration, my.template)
+            close
+        endif
+    endfor
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+###############################################################################
+# Generation
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_control_in(repository, configuration, meta)
+.   define my.repository = emit_control_in.repository
+.   define my.configuration = emit_control_in.configuration
+.   define my.meta = emit_control_in.meta
+.
+.   define my.package = my.repository->package
+.   define my.debian = my.package->debian
+.
+.   define my.registrar = my.configuration->registrar(this.id = "dependency", this)
+.   define my.github = my.registrar->dependency(this.name = my.repository.name, this)->github
+.
+Package: $(my.repository.name)
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Installed-Size: @INSTALLED_SIZE@
+Maintainer: libbitcoin developers <$(my.repository.email)>
+Section: $(my.debian.section)
+Priority: $(my.debian.priority)
+Homepage: https://github.com/$(my.github.owner)/$(my.repository.name)
+Description:$(string.justify(my.debian->description., 60, "  "))
+
+.endmacro # emit_control_in
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_control_in(configuration)
+
+.endtemplate
