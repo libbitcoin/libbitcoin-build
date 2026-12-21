@@ -2340,6 +2340,12 @@
     email="eric@voskuil.org"
     description="Bitcoin Full Node and Query Server">
 
+    <package>
+      <debian section="net" priority="optional">
+        <description>Libbitcoin Server (bs) is a full bitcoin node and query server. The package contains processor variants of bs, and installation links the best variant the procesor suppors as /usr/bin/bs.</description>
+      </debian>
+    </package>
+
     <review pattern="web/">
       <reviewer value="@BOB450" comment="Web presentation/interface." />
     </review>
@@ -3143,6 +3149,12 @@
   <repository name="libbitcoin-explorer"
     email="eric@voskuil.org"
     description="Bitcoin Command Line Tool">
+
+    <package>
+      <debian section="net" priority="optional">
+        <description>Bitcoin Explorer (bx) is a command line tool for bitcoin keys, addresses, trnsactions, scripts nd encodings, and for queries of a libbitcoin server.</description>
+      </debian>
+    </package>
 
     <version major="4" minor="0" />
 
@@ -5629,6 +5641,11 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
     <template name="runner.sh.gsl"
       path="shell"
       outpath="builds/gnu" />
+
+    <!-- packaging -->
+    <!-- <template name="control.in.gsl"
+      path="debian"
+      outpath="packaging/debian" /> -->
 
   </templates>
 
