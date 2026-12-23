@@ -16,7 +16,8 @@ Options:
                             (overrides positional argument)
   -b, --branch BRANCH       Branch to use for tag generation (default: master)
   -d, --description TEXT    Description / message for the annotated tag (default: empty)
-  -s, --suffix SUFFIX       Suffix applied to the version tag (default: empty)
+  -t, --trailing TEXT       Text appended to the version tag (default: empty)
+  -s, --sign                Sign the annotated tag with your configured signing key
   -r, --remote REMOTE       Name of the remote to push the tag to.
                             If omitted, the tag is created locally only (no push).
   -n, --dry-run             Compute and show the tag, but do not create or push it
@@ -28,9 +29,9 @@ Examples:
   $0 .
   $0 -p .
 
-  # Create tag and push to a remote
-  $0 -r origin
-  $0 -p /path/to/libbitcoin-server -b master -d "Release notes" -r origin
+  # Create a signed tag and push it to a remote
+  $0 -s -r origin
+  $0 -p /path/to/libbitcoin-server -b master -d "Release notes" -t "-rc1" -s -r origin
 EOF
 }
 
@@ -39,6 +40,7 @@ BRANCH="master"
 DESCRIPTION=""
 SUFFIX=""
 DRY_RUN=0
+SIGN_TAG=0
 REPO=""
 REMOTE=""
 
@@ -57,9 +59,13 @@ while [[ $# -gt 0 ]]; do
       DESCRIPTION="${2:-}"
       shift 2
       ;;
-    -s|--suffix)
+    -t|--trailing)
       SUFFIX="${2:-}"
       shift 2
+      ;;
+    -s|--sign)
+      SIGN_TAG=1
+      shift
       ;;
     -r|--remote)
       REMOTE="${2:-}"
@@ -162,7 +168,11 @@ fi
 
 if [[ ${DRY_RUN} -eq 1 ]]; then
   if [[ ${TAG_EXISTS_LOCALLY} -eq 0 ]]; then
-    echo "[dry-run] Would create annotated tag: ${TAG}"
+    if [[ ${SIGN_TAG} -eq 1 ]]; then
+      echo "[dry-run] Would create signed annotated tag: ${TAG}"
+    else
+      echo "[dry-run] Would create annotated tag: ${TAG}"
+    fi
     echo "[dry-run] Message: ${DESCRIPTION}"
   else
     echo "[dry-run] Tag ${TAG} already exists locally; would skip creation."
@@ -180,8 +190,13 @@ if [[ ${DRY_RUN} -eq 1 ]]; then
 fi
 
 if [[ ${TAG_EXISTS_LOCALLY} -eq 0 ]]; then
-  git tag -a "${TAG}" -m "${DESCRIPTION}"
-  echo "Created annotated tag '${TAG}' locally."
+  if [[ ${SIGN_TAG} -eq 1 ]]; then
+    git tag -s "${TAG}" -m "${DESCRIPTION}"
+    echo "Created signed annotated tag '${TAG}' locally."
+  else
+    git tag -a "${TAG}" -m "${DESCRIPTION}"
+    echo "Created annotated tag '${TAG}' locally."
+  fi
 else
   echo "Skipping local tag creation (already exists)."
 fi
