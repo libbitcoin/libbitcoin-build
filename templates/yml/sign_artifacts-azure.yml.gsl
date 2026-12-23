@@ -1,0 +1,219 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin sign_artifacts-azure.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_sign_artifacts_azure_yml(configuration)
+    define my.configuration = generate_sign_artifacts_azure_yml.configuration
+    define my.filename = "sign_artifacts-azure.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+            emit_sign_artifacts_azure_yml(my.template, my.configuration, _repository)
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_sign_artifacts_azure_yml(meta, configuration, repository)
+.   define my.meta = emit_sign_artifacts_azure_yml.meta
+.   define my.configuration = emit_sign_artifacts_azure_yml.configuration
+.   define my.repository = emit_sign_artifacts_azure_yml.repository
+.
+.   copyleft(my.repository.name)
+
+name: Sign Artifacts with Azure Trusted Signing
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: Name or pattern matching the artifacts to download.
+        type: string
+        required: true
+
+      exact-name:
+        description: Indicates whether artifact-name is a name or pattern.
+        type: boolean
+        required: false
+        default: true
+
+      output-name:
+        description: Name for the uploaded signed aggregate artifact.
+        type: string
+        required: true
+
+      environment:
+        description: GitHub environment containing the signing configuration.
+        type: string
+        required: false
+
+      retention-days:
+        description: Artifact retention days. Empty → vars.ARTIFACT_RETENTION or 1.
+        type: string
+        required: false
+
+    outputs:
+      signed:
+        description: Whether signing was performed
+        value: ${{ jobs.sign.outputs.signed }}
+
+jobs:
+  sign:
+    name: Sign (Azure / Authenticode)
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: ${{ inputs.environment != '' && inputs.environment || null }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    outputs:
+      signed: ${{ steps.gate.outputs.signed }}
+
+    steps:
+      - name: Gate on Azure configuration
+        id: gate
+        shell: bash
+        env:
+          # Intermediate env: do not interpolate vars into the script body
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+        run: |
+          if [ -n "${AZURE_CLIENT_ID}" ]; then
+            echo "signed=true" >> "${GITHUB_OUTPUT}"
+            echo "Azure Trusted Signing is configured."
+          else
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "Azure Trusted Signing not configured; skipping."
+          fi
+
+      - name: Retrieve artifacts
+        if: steps.gate.outputs.signed == 'true'
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: ${{ inputs.exact-name && inputs.artifact-name || '' }}
+          pattern: ${{ inputs.exact-name && '' || inputs.artifact-name }}
+          path: artifacts
+
+      - name: Log in to Azure
+        if: steps.gate.outputs.signed == 'true'
+        uses: $(workflow_uses("azure-login", my.configuration))
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          enable-AzPSSession: false
+
+      - name: Sign executables (Authenticode)
+        if: steps.gate.outputs.signed == 'true'
+        working-directory: artifacts
+        shell: bash
+        env:
+          ENDPOINT: ${{ vars.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ vars.AZURE_TRUSTED_SIGNING_ACCOUNT }}
+          PROFILE: ${{ vars.AZURE_TRUSTED_SIGNING_PROFILE }}
+        run: |
+          set -euo pipefail
+
+          JSIGN="${RUNNER_TEMP}/jsign.jar"
+          curl -sSfL -o "${JSIGN}" \\
+            https://github.com/ebourg/jsign/releases/download/7.6/jsign-7.6.jar
+          echo "6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5  ${JSIGN}" \\
+            | sha256sum --check
+
+          TOKEN="\$(az account get-access-token \\
+            --resource https://codesigning.azure.net \\
+            --query accessToken --output tsv)"
+          echo "::add-mask::${TOKEN}"
+
+          shopt -s globstar nullglob
+          FILES=(**/*.exe)
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No Windows executables found."
+            exit 1
+          fi
+
+          java -jar "${JSIGN}" \\
+            --storetype TRUSTEDSIGNING \\
+            --keystore "${ENDPOINT}" \\
+            --storepass "${TOKEN}" \\
+            --alias "${ACCOUNT}/${PROFILE}" \\
+            --tsaurl http://timestamp.acs.microsoft.com \\
+            --tsmode RFC3161 \\
+            "${FILES[@]}"
+
+          unset TOKEN
+
+      - name: Upload Azure-signed artifacts
+        if: steps.gate.outputs.signed == 'true'
+        uses: $(workflow_uses("artifact-upload", my.configuration))
+        with:
+          name: ${{ inputs.output-name }}
+          path: artifacts/**
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days != '' && inputs.retention-days || vars.ARTIFACT_RETENTION || '1' }}
+.
+.endmacro # emit_sign_artifacts_azure_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_sign_artifacts_azure_yml(configuration)
+
+.endtemplate

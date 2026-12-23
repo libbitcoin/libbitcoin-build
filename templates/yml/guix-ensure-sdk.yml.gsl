@@ -108,7 +108,7 @@ jobs:
         uses: $(workflow_uses("cache-restore", my.configuration))
         with:
           path: sdk-cache
-          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh') }}
           enableCrossOsArchive: true
 
       - name: Report cache status
@@ -253,7 +253,7 @@ jobs:
         uses: $(workflow_uses("cache-save", my.configuration))
         with:
           path: sdk-cache
-          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh', '.definition/.github/guix/**') }}
+          key: sdk-${{ inputs.sdk }}-${{ hashFiles('.definition/.github/guix/package-sdk.sh') }}
           enableCrossOsArchive: true
 
       - name: Fail on difference
