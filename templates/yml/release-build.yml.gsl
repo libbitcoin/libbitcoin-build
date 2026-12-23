@@ -1,0 +1,525 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin release-build.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_release_build_yml(configuration)
+    define my.configuration = generate_release_build_yml.configuration
+    define my.filename = "release-build.yml"
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            new dependencies as _dependencies
+                release_dependencies(_dependencies, _repository, my.configuration)
+                emit_release_build_yml(my.template, my.configuration, _repository, _dependencies)
+            endnew
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+function extract_prefix(job, entry)
+  define my.job = extract_prefix.job
+  return string.substr(my.job.basename, 0, string.locate(my.job.basename, "-") - 1)
+endfunction
+
+function pattern_prefixes(repository, force_singleton)
+  define my.repository = pattern_prefixes.repository
+  define my.force_singleton = pattern_prefixes.force_singleton?
+  define my.result = ""
+
+  new encountered as _encountered
+    job_extractor(_encountered, my.repository, "always", "has_basename", "extract_prefix")
+    define my.contrib_count = 0
+
+    for _encountered.entry as _entry
+      if !(my.result = "")
+        my.result = join(my.result, _entry.value, ",")
+      else
+        my.result = _entry.value
+      endif
+    endfor
+
+    if (count(_encountered.entry) > 1)
+      my.result = "{$(my.result)}"
+    endif
+
+    if is_defined_positive(my.force_singleton) & !(count(_encountered.entry) = 1)
+      abort("Unexpected pattern_prefixes count: $(count(_encountered.entry))")
+    endif
+  endnew
+
+  return my.result
+endfunction
+
+function release_label(job)
+    define my.job = release_label.job
+
+    if defined(my.job.program)
+        return "$(my.job.program:neat)s"
+    endif
+
+    define my.architecture = starts_with(my.job.host, "x86_64") ?? "x64" ? "arm64"
+
+    if ends_with(my.job.host, "-linux-gnu")
+        return "Linux $(my.architecture)"
+    elsif ends_with(my.job.host, "-apple-darwin")
+        return "macOS $(my.architecture)"
+    elsif ends_with(my.job.host, "-windows-msvc")
+        return "Windows $(my.architecture)"
+    endif
+
+    return my.job.host
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_release_build_yml(meta, configuration, repository, dependencies)
+.   define my.meta = emit_release_build_yml.meta
+.   define my.configuration = emit_release_build_yml.configuration
+.   define my.repository = emit_release_build_yml.repository
+.   define my.dependencies = emit_release_build_yml.dependencies
+.   define my.self = short_name(my.repository.name)
+.   define my.width = short_name_width(my.dependencies)
+.   define my.prefixes = release_prefixes(my.repository)
+.
+.   copyleft(my.repository.name)
+
+name: Release - Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-suffix:
+        description: "Suffix applied to release title ($(my.self) version tag)."
+        required: false
+        type: string
+.   for my.dependencies.dependency as _dependency by _dependency.name
+      tag-$(short_name(_dependency.name)):
+        description: "$(_dependency.name) tag used for release generation."
+        required: true
+        type: string
+.   endfor
+      include-symbols:
+        description: >
+          Symbol production for all builds.
+          "matrix-declared" = use each target's matrix setting;
+          "true" / "false" override every target.
+        required: false
+        type: choice
+        options:
+          - "matrix-declared"
+          - "true"
+          - "false"
+        default: false
+      trust-cache:
+        description: "Execute with hard failure on any cache miss."
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # Validate that every supplied tag exists
+  # ---------------------------------------------------------------------------
+  validate-tags:
+    runs-on: ubuntu-latest
+
+    outputs:
+.   for my.dependencies.dependency as _dependency by _dependency.ordinal
+.       define my.name = short_name(_dependency.name)
+      $(pad("$(my.name):", my.width + 2, " "))${{ steps.resolve.outputs.$(my.name) }}
+.   endfor
+
+    steps:
+      - name: Resolve tags to commits
+        id: resolve
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+.   for my.dependencies.dependency as _dependency by _dependency.ordinal
+.       define my.name = short_name(_dependency.name)
+          $(pad("TAG_$(my.name):", my.width + 6, " "))${{ github.event.inputs.tag-$(my.name) }}
+.   endfor
+        run: |
+          for REPO in $(short_names(my.dependencies)); do
+            TAG_VAR="TAG_${REPO}"
+            TAG="${!TAG_VAR}"
+            REFS=\$(git ls-remote "https://github.com/${OWNER}/libbitcoin-${REPO}" \\
+              "refs/tags/${TAG}" "refs/tags/${TAG}^{}")
+            SHA=\$(echo "${REFS}" | awk '/\\^\\{\\}$/ { print $1 }')
+            SHA=${SHA:-\$(echo "${REFS}" | awk 'NR == 1 { print $1 }')}
+            if [[ -z "${SHA}" ]]; then
+              echo "::error::libbitcoin-${REPO} has no tag '${TAG}'"
+              exit 1
+            fi
+            echo "libbitcoin-${REPO} ${TAG} → ${SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "${REPO}=${SHA}" >> "$GITHUB_OUTPUT"
+          done
+
+  # ---------------------------------------------------------------------------
+  # Pre-warm Guix caches
+  # ---------------------------------------------------------------------------
+  prewarm-cache:
+
+    needs: [ validate-tags ]
+
+    if: ${{ inputs.trust-cache == false }}
+
+    uses: $(workflow_uses("guix-prewarm-cache", my.configuration))
+
+  # ---------------------------------------------------------------------------
+  # Matrix of verified builds
+  # ---------------------------------------------------------------------------
+  guix-verified-build:
+
+    needs: [ validate-tags, prewarm-cache ]
+
+    if: |
+      ${{ always()
+        && ((needs.prewarm-cache.result == 'success')
+          || (needs.prewarm-cache.result == 'skipped'))
+        && (needs.validate-tags.result == 'success')
+        }}
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+.   define my.label = ""
+.   define my.default_program = my.repository->binary( \
+      is_defined_positive(this, "install"), this).output
+.
+.   for my.repository->ci.entry as _entry
+.       for _entry.job as _job where is_defined_positive(_job, "release") & defined(_job.host)
+.           if !(release_label(_job) = my.label)
+.               my.label = release_label(_job)
+          # ----- $(my.label) -----
+.           endif
+.           define my.options = accumulate_options(_entry, _job, my.meta)
+.           define my.flags = flags(_job, _entry)
+.           define my.linkflags = element_property_concat("linkflag", "value", _entry)
+.           define my.toolchain = host_toolchain(_job.host)
+          - basename: $(_job.basename)
+            host: $(_job.host)
+            toolchain: $(my.toolchain)
+            image-principle: ubuntu-24.04
+            image-cross-verify: $(builder_b_image(my.toolchain))
+.           if !is_empty(host_sdk(_job.host))
+            sdk: $(host_sdk(_job.host))
+.           endif
+.           if defined(_entry.deployment_target)
+            deployment-target: "$(_entry.deployment_target)"
+.           endif
+            project: $(defined(_job.project) ?? _job.project ? my.repository.name)
+            program: $(defined(_job.program) ?? _job.program ? my.default_program)
+.           if !is_empty(my.options)
+            options: $(my.options)
+.           endif
+.           if !is_empty(my.linkflags)
+            linkflags: $(my.linkflags)
+.           endif
+.           if !is_empty(my.flags)
+            flags: $(my.flags)
+.           endif
+            include-symbols: $(is_defined_negative(_job, "symbols") ?? "false" ? "true")
+
+.       endfor
+.   endfor
+    uses: $(workflow_uses("guix-assume-verify", my.configuration))
+    with:
+      basename:               ${{ matrix.basename }}
+      host:                   ${{ matrix.host }}
+      toolchain:              ${{ matrix.toolchain }}
+      image-principle:        ${{ matrix.image-principle }}
+      image-cross-verify:     ${{ matrix.image-cross-verify }}
+      flags:                  ${{ matrix.flags }}
+      linkflags:              ${{ matrix.linkflags }}
+      options:                ${{ matrix.options }}
+      sdk:                    ${{ matrix.sdk }}
+      project:                ${{ matrix.project }}
+      program:                ${{ matrix.program }}
+      deployment-target:      ${{ matrix.deployment-target }}
+      include-symbols:        ${{ github.event.inputs.include-symbols == 'matrix-declared' && matrix.include-symbols || github.event.inputs.include-symbols == 'true' }}
+.   for my.dependencies.dependency as _dependency by _dependency.name
+.       define my.name = short_name(_dependency.name)
+      $(pad("ref-$(my.name):", 24, " "))${{ needs.validate-tags.outputs.$(my.name) }}
+.   endfor
+
+  # ---------------------------------------------------------------------------
+  # Sign Windows binaries (Azure Trusted Signing)
+  # ---------------------------------------------------------------------------
+  sign-azure:
+    name: Sign (Azure / Authenticode)
+
+    needs: [ guix-verified-build ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success' }}
+
+    permissions:
+      contents: read
+      id-token: write
+
+    uses: $(workflow_uses("sign-with-azure", my.configuration))
+
+    with:
+      environment: azure
+      artifact-name: "$(pattern_prefixes(my.repository, "true"))-windows-*"
+      exact-name: false
+      output-name: signed-azure
+
+  # ---------------------------------------------------------------------------
+  # Sign macOS binaries (Apple Application Developer)
+  # ---------------------------------------------------------------------------
+  sign-apple:
+    name: Sign (Apple Application Developer)
+
+    needs: [ guix-verified-build ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success' }}
+
+    uses: $(workflow_uses("sign-with-apple", my.configuration))
+
+    secrets: inherit
+
+    with:
+      environment: apple-application-developer
+      artifact-name: "$(pattern_prefixes(my.repository, "true"))-macos-*"
+      exact-name: false
+      file-glob: "$(pattern_prefixes(my.repository, "true"))-macos-*/*"
+      output-name: signed-apple
+
+  # ---------------------------------------------------------------------------
+  # Merge principle + platform-signed overlays (ordered overwrite)
+  # ---------------------------------------------------------------------------
+  combine-artifacts:
+    name: Combine release artifacts
+
+    needs: [ guix-verified-build, sign-azure, sign-apple ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.guix-verified-build.result == 'success'
+        && needs.sign-azure.result == 'success'
+        && needs.sign-apple.result == 'success' }}
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Retrieve all principle artifacts
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          pattern: "$(pattern_prefixes(my.repository, "true"))-*"
+          path: artifacts
+
+      # last writer wins
+      - name: Overlay Azure-signed Windows artifacts
+        if: needs.sign-azure.outputs.signed == 'true'
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: signed-azure
+          path: artifacts
+
+      - name: Overlay Apple-signed macOS artifacts
+        if: needs.sign-apple.outputs.signed == 'true'
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: signed-apple
+          path: artifacts
+
+      - name: Inventory merged tree
+        working-directory: artifacts
+        shell: bash
+        run: ls -lahR
+
+      - name: Upload combined artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: combined-release
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+  # ---------------------------------------------------------------------------
+  # Aggregate platform artifacts + optional GPG signing
+  # ---------------------------------------------------------------------------
+  sign-pgp:
+    name: Sign (PGP)
+
+    needs: [ combine-artifacts ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.combine-artifacts.result == 'success' }}
+
+    uses: $(workflow_uses("sign-with-pgp", my.configuration))
+
+    secrets: inherit
+
+    with:
+      environment: pgp
+      artifact-name: combined-release
+      exact-name: true
+      output-name: signed-pgp
+
+  # ---------------------------------------------------------------------------
+  # Publish release
+  # ---------------------------------------------------------------------------
+  publish:
+    name: Publish release
+
+    needs: [ combine-artifacts, sign-pgp ]
+
+    if: |
+      ${{ always()
+        && !cancelled()
+        && needs.combine-artifacts.result == 'success'
+        && needs.sign-pgp.result == 'success' }}
+
+    # Least privilege: only this job needs contents: write
+    permissions:
+      contents: write
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download PGP-signed artifacts
+        if: needs.sign-pgp.outputs.signed == 'true'
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: signed-pgp
+          path: release
+
+      - name: Download combined (unsigned) artifacts
+        if: needs.sign-pgp.outputs.signed != 'true'
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: combined-release
+          path: release
+
+      - name: Download symbols
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          pattern: "symbols-*"
+          path: release
+
+      - name: Inventory results
+        working-directory: release
+        shell: bash
+        run: |
+          ls -lahR
+
+      - name: Detect GPG signatures
+        id: sig
+        working-directory: release
+        shell: bash
+        run: |
+          if [ -f public_key.asc ] || find . -type f -name '*.asc' | grep -q .; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "GPG signatures present in release package."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No GPG signatures in release package."
+          fi
+
+      - name: Populate release
+        uses: $(workflow_uses("release", my.configuration))
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: "${{ github.event.inputs.tag-$(my.self) }}${{ github.event.inputs.release-suffix || '' }}"
+          draft: true
+          prerelease: true
+          overwrite_files: false
+          files: |
+            release/*/*
+            release/*.asc
+          body: |
+            **$(my.repository.name) [${{ github.event.inputs.tag-$(my.self) }}](https://github.com/${{ github.repository_owner }}/$(my.repository.name)/tree/${{ github.event.inputs.tag-$(my.self) }})**
+
+            Built from:
+.   for my.dependencies.dependency as _dependency by _dependency.name
+.       define my.name = short_name(_dependency.name)
+            - ${{ github.repository_owner }}/$(_dependency.name) [${{ github.event.inputs.tag-$(my.name) }}](https://github.com/${{ github.repository_owner }}/$(_dependency.name)/tree/${{ github.event.inputs.tag-$(my.name) }})
+.   endfor
+            ${{ steps.sig.outputs.signed == 'true' && 'Signed with public_key.asc file below.' || '' }}
+.#            ${{ steps.sig.outputs.signed == 'true' && vars.PGP_PUBLIC_KEY != '' && format(fromJSON('"\\nSigned with:\\n{0}"'), vars.PGP_PUBLIC_KEY) || '' }}
+.endmacro # emit_release_build_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_release_build_yml(configuration)
+
+.endtemplate

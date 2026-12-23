@@ -4946,6 +4946,9 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
     <action id="guix-assume-verify" path="./.github/workflows/guix-assume-cache-verified-build.yml" />
     <action id="guix-verify" path="./.github/workflows/guix-verified-build.yml" />
     <action id="guix-prewarm-cache" path="./.github/workflows/guix-prewarm.yml" />
+    <action id="sign-with-apple" path="./.github/workflows/sign_artifacts-apple.yml" />
+    <action id="sign-with-azure" path="./.github/workflows/sign_artifacts-azure.yml" />
+    <action id="sign-with-pgp" path="./.github/workflows/sign_artifacts-pgp.yml" />
 
   </registrar>
 
@@ -5178,9 +5181,13 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
       </workflow>
     </template>
 
+    <template name="sign_artifacts-apple.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="sign_artifacts-azure.yml.gsl" path="yml" outpath=".github/workflows" />
+    <template name="sign_artifacts-pgp.yml.gsl" path="yml" outpath=".github/workflows" />
+
     <!-- <template name="version-tag.yml.gsl" path="yml" outpath=".github/workflows" /> -->
     <!-- <template name="double-build.yml.gsl" path="yml" outpath=".github/workflows" /> -->
-    <template name="manual-release.yml.gsl" path="yml" outpath=".github/workflows">
+    <template name="release-build.yml.gsl" path="yml" outpath=".github/workflows">
       <file source="github/version4/%repository%/packaging/debian/control.in"
         destination=".github/packaging/debian" optional="true" />
       <file source="github/version4/%repository%/packaging/debian/postinst.in"
