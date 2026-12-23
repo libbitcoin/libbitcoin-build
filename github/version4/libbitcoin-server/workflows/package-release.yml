@@ -346,7 +346,7 @@ jobs:
           sed -i "s|@IMAGE@|${IMAGE}|" startos/manifest/index.ts
           sed -i "s|@VERSION@|${VERSION}|g" startos/versions/current.ts
 
-          npm install
+          npm ci
           make ${{ matrix.target }}
 
           mkdir -p "${{ github.workspace }}/packages"
