@@ -22,12 +22,13 @@ gsl from "../lib/output.gsl"
 ###############################################################################
 # Generation
 ###############################################################################
-function generate_release_build_yml(configuration)
+function generate_release_build_yml(configuration, id)
     define my.configuration = generate_release_build_yml.configuration
-    define my.filename = "release-build.yml"
+    define my.id = generate_release_build_yml.id
+    define my.filename = left(my.id, string.length(my.id) - 4)
     require(my.configuration->templates, "templates", "resultpath")
 
-    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+    define my.template = my.configuration->templates->template(.name = my.id)
 
     if (!defined(my.template))
         abort "Generator configuration missing."
@@ -520,6 +521,6 @@ jobs:
 # Execution
 ###############################################################################
 
-generate_release_build_yml(configuration)
+generate_release_build_yml(configuration, "$(script)")
 
 .endtemplate
