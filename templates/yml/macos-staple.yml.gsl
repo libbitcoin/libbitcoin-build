@@ -1,0 +1,241 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin macos-staple.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_macos_staple_yml(configuration, id)
+    define my.configuration = generate_macos_staple_yml.configuration
+    define my.id = generate_macos_staple_yml.id
+    define my.filename = left(my.id, string.length(my.id) - 4)
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = my.id)
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+            emit_macos_staple_yml(my.template, my.configuration, _repository)
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_macos_staple_yml(meta, configuration, repository)
+.   define my.meta = emit_macos_staple_yml.meta
+.   define my.configuration = emit_macos_staple_yml.configuration
+.   define my.repository = emit_macos_staple_yml.repository
+.
+.   copyleft(my.repository.name)
+
+name: MacOS staple
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: >
+          Name (or pattern) of the artifact(s) containing the binaries to package.
+        type: string
+        required: true
+
+      exact-name:
+        description: >
+          If true, artifact-name is an exact artifact name.
+          If false, artifact-name is treated as a pattern; each matching
+          artifact is downloaded into its own subdirectory (no merge).
+        type: boolean
+        required: false
+        default: true
+
+      output-name:
+        description: >
+          Name of the artifact that will contain all generated .pkg files.
+        type: string
+        required: true
+
+      pkg-glob:
+        description: >
+          Glob (relative to the downloaded tree) of packages to staple.
+          Default: all **/*.pkg under the download root.
+        type: string
+        required: false
+        default: '**/*.pkg'
+
+      retention-days:
+        description: >
+          Artifact retention days. Empty → vars.ARTIFACT_RETENTION or 1.
+        type: string
+        required: false
+        default: ''
+
+      runner:
+        description: >
+          Runner label - must provide macos tools.
+        type: string
+        required: false
+        default: 'macos-latest'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package (staple)
+
+    runs-on: ${{ inputs.runner }}
+
+    steps:
+      - name: Retrieve artifact(s)
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: ${{ inputs.exact-name && inputs.artifact-name || '' }}
+          pattern: ${{ inputs.exact-name && '' || inputs.artifact-name }}
+          path: incoming
+
+      - name: Inventory incoming packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Download tree:"
+          ls -laR incoming/ || true
+
+      - name: Staple packages
+        shell: bash
+        env:
+          PKG_GLOB: ${{ inputs.pkg-glob }}
+        run: |
+          set -euo pipefail
+          mkdir -p stapled
+          failed=0
+          found=0
+
+          while IFS= read -r -d '' SRC; do
+            REL="${SRC#incoming/}"
+
+            if [[ -n "${PKG_GLOB}" \\
+                && "${PKG_GLOB}" != '**/*.pkg' \\
+                && "${PKG_GLOB}" != '*.pkg' ]]; then
+
+              case "${REL}" in
+                ${PKG_GLOB}) ;;
+                *)
+                  echo "Skip (glob): ${REL}"
+                  continue
+                  ;;
+              esac
+            fi
+
+            found=\$((found + 1))
+            BASE="\$(basename "${SRC}")"
+            DEST_DIR="stapled/\$(dirname "${REL}")"
+            mkdir -p "${DEST_DIR}"
+            DEST="${DEST_DIR}/${BASE}"
+
+            echo "----"
+            echo "Stapling ${REL}"
+
+            cp -a "${SRC}" "${DEST}"
+            if ! xcrun stapler validate "${DEST}" >/dev/null 2>&1; then
+              echo "Stapling ${REL} with Apple's stapler"
+              if ! xcrun stapler staple "${DEST}"; then
+                echo "ERROR: staple failed for ${REL}"
+                failed=\$((failed + 1))
+                if [[ "${FAIL_FAST}" == "true" ]]; then
+                  exit 1
+                fi
+                continue
+              fi
+            else
+              echo "Ticket already present; copying as-is"
+            fi
+
+            VERIFY=(xcrun stapler validate "${DEST}")
+
+            if ! "${VERIFY[@]}"; then
+              echo "ERROR: stapled-package verification failed for ${REL}"
+              failed=\$((failed + 1))
+              if [[ "${FAIL_FAST}" == "true" ]]; then
+                exit 1
+              fi
+              continue
+            fi
+          done < <(find incoming -type f -name '*.pkg' -print0)
+
+          if [[ "${found}" -eq 0 ]]; then
+            echo "No packages matched pkg-glob='${PKG_GLOB}'"
+            exit 1
+          fi
+
+          echo "----"
+          echo "Stapled ${found} package(s); failures=${failed}"
+          ls -lahR stapled/
+
+          if [[ "${failed}" -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: Upload stapled packages
+        uses: $(workflow_uses("artifact-upload", my.configuration))
+        with:
+          name: ${{ inputs.output-name }}
+          path: stapled/**
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention-days != '' && inputs.retention-days || vars.ARTIFACT_RETENTION || '1' }}
+.
+.endmacro # emit_macos_staple_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_macos_staple_yml(configuration, "$(script)")
+
+.endtemplate
