@@ -372,6 +372,10 @@ jobs:
 .#            gh api --method POST \\
 .#              -H "Accept: application/vnd.github+json" \
 .#              "/repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/cancel"
+.   define my.heartbeat = ""
+.   for my.repository->ci.entry as _entry where defined(_entry.heartbeat)
+.       my.heartbeat = _entry.heartbeat
+.   endfor
 
   resolve:
     runs-on: ubuntu-latest
@@ -381,8 +385,32 @@ jobs:
 .           for my.dependencies.dependency as _dependency by _dependency.name
       $(pad("sha-$(short_name(_dependency.name)):", 14, " "))${{ steps.resolve.outputs.$(short_name(_dependency.name)) }}
 .           endfor
+.           if !(my.heartbeat = "")
+      $(pad("self-hosted:", 14, " "))${{ steps.runner.outputs.self-hosted }}
+.           endif
 
     steps:
+.           if !(my.heartbeat = "")
+      - name: Resolve self-hosted runner
+        id: runner
+        shell: bash
+        env:
+          # public file holding the unix time of the runner's last heartbeat
+          HEARTBEAT: "$(my.heartbeat)"
+
+        run: |
+          NOW=\$(date +%s)
+          # the query defeats the five minute cache of the raw file
+          SEEN=\$(curl -sSf -m 10 "${HEARTBEAT}?t=${NOW}" || true)
+          if [[ "${SEEN}" =~ ^[0-9]+$ ]] && (( NOW - SEEN < 300 )); then
+            STATE="online"
+          else
+            STATE="offline"
+          fi
+          echo "self-hosted=${STATE}" >> "$GITHUB_OUTPUT"
+          echo "self-hosted runner: ${STATE}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+.           endif
       - name: Resolve refs / compute branch
         id: resolve
         shell: bash
@@ -762,6 +790,10 @@ jobs:
             host: "$(property_priority("host", _job, _entry))"
 .               endif
 .
+.               if defined(_job.fallback) | defined(_entry.fallback)
+            fallback: "$(property_priority("fallback", _job, _entry))"
+.               endif
+.
 .               define my.sysroots = sysroots(_entry)
 .               if !(my.sysroots = "")
             sysroot: "$(my.sysroots)"
@@ -782,7 +814,7 @@ jobs:
 .           endfor
 .       endfor
 
-    runs-on: ${{ matrix.image }}
+    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
 .       if defined(my.job.container)
     container:
       image: $(my.job.container)
