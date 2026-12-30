@@ -22,12 +22,13 @@ gsl from "../lib/output.gsl"
 ###############################################################################
 # Generation
 ###############################################################################
-function generate_release_build_yml(configuration)
+function generate_release_build_yml(configuration, id)
     define my.configuration = generate_release_build_yml.configuration
-    define my.filename = "release-build.yml"
+    define my.id = generate_release_build_yml.id
+    define my.filename = left(my.id, string.length(my.id) - 4)
     require(my.configuration->templates, "templates", "resultpath")
 
-    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+    define my.template = my.configuration->templates->template(.name = my.id)
 
     if (!defined(my.template))
         abort "Generator configuration missing."
@@ -346,11 +347,14 @@ jobs:
     secrets: inherit
 
     with:
+      artifact-kind: macho
+      notarize: true
+      require-signing: false
       environment: apple-application-developer
+      output-name: signed-apple
       artifact-name: "$(pattern_prefixes(my.repository, "true"))-macos-*"
       exact-name: false
       file-glob: "$(pattern_prefixes(my.repository, "true"))-macos-*/*"
-      output-name: signed-apple
 
   # ---------------------------------------------------------------------------
   # Merge principle + platform-signed overlays (ordered overwrite)
@@ -400,7 +404,7 @@ jobs:
         run: ls -lahR
 
       - name: Upload combined artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: $(workflow_uses("artifact-upload", my.configuration))
         with:
           name: combined-release
           path: artifacts/
@@ -520,6 +524,6 @@ jobs:
 # Execution
 ###############################################################################
 
-generate_release_build_yml(configuration)
+generate_release_build_yml(configuration, "$(script)")
 
 .endtemplate

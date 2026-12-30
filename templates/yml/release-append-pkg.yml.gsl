@@ -1,0 +1,360 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin release-append-pkg.yml.
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_release_append_pkg_yml(configuration, id)
+    define my.configuration = generate_release_append_pkg_yml.configuration
+    define my.id = generate_release_append_pkg_yml.id
+    define my.filename = left(my.id, string.length(my.id) - 4)
+    require(my.configuration->templates, "templates", "resultpath")
+
+    define my.template = my.configuration->templates->template(.name = my.id)
+
+    if (!defined(my.template))
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+    define my.project_path_suffix = my.template.outpath
+
+    for my.configuration.repository by .name as _repository
+        require(_repository, "repository", "name")
+        define my.output_path = path_append(\
+            my.configuration->templates.resultpath, \
+            path_append(my.path_prefix, \
+                path_append(_repository.name, my.project_path_suffix)))
+
+        if (count_hosted_release_jobs(_repository, 1) > 0)
+            create_directory(my.output_path)
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            notify(my.out_file)
+            output(my.out_file)
+
+            new dependencies as _dependencies
+                release_dependencies(_dependencies, _repository, my.configuration)
+                emit_release_append_pkg_yml(my.template, my.configuration, _repository, _dependencies)
+            endnew
+
+            close
+        endif
+    endfor _repository
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+function dns_identifier_prefix(repository)
+  define my.repository = dns_identifier_prefix.repository
+
+  return "org.$(string.replace(my.repository.name, "-|.")).macos"
+endfunction
+
+###############################################################################
+# Macros
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_release_append_pkg_yml(meta, configuration, repository, dependencies)
+.   define my.meta = emit_release_append_pkg_yml.meta
+.   define my.configuration = emit_release_append_pkg_yml.configuration
+.   define my.repository = emit_release_append_pkg_yml.repository
+.   define my.dependencies = emit_release_append_pkg_yml.dependencies
+.   define my.self = short_name(my.repository.name)
+.   define my.width = short_name_width(my.dependencies)
+.   define my.prefixes = release_prefixes(my.repository)
+.   define my.binary_name = my.repository->binary( \
+      is_defined_positive(this, "install"), this).output
+.
+.   copyleft(my.repository.name)
+
+name: Release - append MacOS .pkg files
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: >
+          Release tag (draft, prerelease, or published) whose MacOS assets
+          will be packaged.
+        type: string
+        required: true
+
+      intermediate-artifact-name:
+        description: >
+          Name of the Actions artifact that will hold the generated .pkg files.
+        type: string
+        default: 'macos-packages'
+        required: false
+
+      identifier-prefix:
+        description: >
+          Base reverse-DNS identifier (arch/slug or full stem are appended).
+        type: string
+        default: '$(dns_identifier_prefix(my.repository))'
+        required: false
+
+      install-dir:
+        description: >
+          Directory (relative to install-location) where the binary is placed.
+        type: string
+        default: 'usr/local/bin'
+        required: false
+
+      install-location:
+        description: >
+          Root install location passed to pkgbuild.
+        type: string
+        default: '/'
+        required: false
+
+      macos-task-runner:
+        description: Runner used by the package-building and stapling workflows.
+        type: string
+        default: macos-latest
+        required: false
+
+  workflow_call:
+    inputs:
+      tag:
+        description: >
+          Release tag (draft, prerelease, or published) whose MacOS assets
+          will be packaged.
+        type: string
+        required: true
+
+      intermediate-artifact-name:
+        description: >
+          Name of the Actions artifact that will hold the generated .pkg files.
+        type: string
+        default: 'macos-packages'
+        required: false
+
+      identifier-prefix:
+        description: >
+          Base reverse-DNS identifier (arch/slug or full stem are appended).
+        type: string
+        default: '$(dns_identifier_prefix(my.repository))'
+        required: false
+
+      install-dir:
+        description: >
+          Directory (relative to install-location) where the binary is placed.
+        type: string
+        default: 'usr/local/bin'
+        required: false
+
+      install-location:
+        description: >
+          Root install location passed to pkgbuild.
+        type: string
+        default: '/'
+        required: false
+
+      macos-task-runner:
+        description: Runner used by the package-building and stapling workflows.
+        type: string
+        default: macos-latest
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Compute version from tag
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
+
+      - name: Download MacOS release assets
+        shell: bash
+        env:
+          BINARY_NAME: '$(my.binary_name)'
+          PATTERN: '*-macos-*'
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-assets staging
+
+          gh release download "${TAG}" \\
+            --repo "${{ github.repository }}" \\
+            --pattern "${PATTERN}" \\
+            --dir release-assets \\
+            --clobber
+
+          echo "Downloaded assets:"
+          ls -lah release-assets/
+
+          if [ -z "\$(ls -A release-assets 2>/dev/null)" ]; then
+            echo "No assets matched '${PATTERN}' for tag '${TAG}'"
+            exit 1
+          fi
+
+          for ASSET in release-assets/*; do
+            [ -f "${ASSET}" ] || continue
+            NAME=\$(basename "${ASSET}")
+            case "${NAME}" in
+              *.asc|*.sig|*.sha256|*.sha512|*.txt|*.md) continue ;;
+            esac
+
+            mkdir -p "staging/${NAME}"
+            cp "${ASSET}" "staging/${NAME}/${BINARY_NAME}"
+            chmod 0755 "staging/${NAME}/${BINARY_NAME}"
+            echo "Staged ${NAME}/${BINARY_NAME}"
+          done
+
+          if [ -z "\$(ls -A staging 2>/dev/null)" ]; then
+            echo "Nothing to stage after filtering sidecars"
+            exit 1
+          fi
+
+      - name: Upload staging tree
+        uses: $(workflow_uses("artifact-upload", my.configuration))
+        with:
+          if-no-files-found: error
+          name: ${{ inputs.intermediate-artifact-name }}-staging-tree
+          path: staging
+          retention-days: ${{ vars.ARTIFACT_RETENTION || '1' }}
+
+  package:
+    needs: [ stage ]
+
+    uses: $(workflow_uses("macos-pkgbuild", my.configuration))
+
+    with:
+      # input
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-staging-tree
+      exact-name: true
+      # output
+      output-name: ${{ inputs.intermediate-artifact-name }}-pkgs
+      # compute parameters
+      version: ${{ needs.stage.outputs.version }}
+      binary-name: '$(my.binary_name)'
+      identifier-prefix: ${{ inputs.identifier-prefix }}
+      install-dir: ${{ inputs.install-dir }}
+      install-location: ${{ inputs.install-location }}
+      stem-prefix: '$(my.binary_name)-macos'
+      # workflow manipulation
+      runner: ${{ inputs.macos-task-runner }}
+
+  sign:
+    needs: [ package ]
+
+    uses: $(workflow_uses("sign-with-apple", my.configuration))
+
+    secrets: inherit
+
+    with:
+     # input
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-pkgs
+      exact-name: true
+      # output
+      output-name: ${{ inputs.intermediate-artifact-name }}-signed
+      # compute parameters
+      artifact-kind: pkg
+      notarize: true
+      require-signing: true
+      file-glob: '**/*.pkg'
+       # credentials
+      environment: apple-installer-developer
+
+  staple:
+    needs: [ sign ]
+
+    uses: $(workflow_uses("macos-staple", my.configuration))
+
+    with:
+      artifact-name: ${{ inputs.intermediate-artifact-name }}-signed
+      exact-name: true
+      output-name: ${{ inputs.intermediate-artifact-name }}-stapled
+      pkg-glob: '**/*.pkg'
+      runner: ${{ inputs.macos-task-runner }}
+
+  append-release:
+    needs: [ staple ]
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download stapled packages
+        uses: $(workflow_uses("artifact-download", my.configuration))
+        with:
+          name: ${{ inputs.intermediate-artifact-name }}-stapled
+          path: packages
+
+      - name: List packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Stapled packages:"
+          find packages -type f -name '*.pkg' -ls
+
+      - name: Attach packages to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          mapfile -t PKGS < <(find packages -type f -name '*.pkg' | sort)
+          if [ "${#PKGS[@]}" -eq 0 ]; then
+            echo "No .pkg files to upload"
+            exit 1
+          fi
+
+          gh release upload "${TAG}" \\
+            --repo "${{ github.repository }}" \\
+            --clobber \\
+            "${PKGS[@]}"
+
+          echo "Uploaded:"
+          printf '%s\\n' "${PKGS[@]}"
+.endmacro # emit_release_append_pkg_yml
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_release_append_pkg_yml(configuration, "$(script)")
+
+.endtemplate

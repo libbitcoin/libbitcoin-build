@@ -16,12 +16,13 @@ gsl from "../templates/yml/base_ci_workflow.yml.gsl"
 ###############################################################################
 # Generation
 ###############################################################################
-function generate_guix_ensure_sdk_yml(configuration)
+function generate_guix_ensure_sdk_yml(configuration, id)
     define my.configuration = generate_guix_ensure_sdk_yml.configuration
-    define my.filename = "guix-ensure-sdk.yml"
+    define my.id = generate_guix_ensure_sdk_yml.id
+    define my.filename = left(my.id, string.length(my.id) - 4)
     require(my.configuration->templates, "templates", "resultpath")
 
-    define my.template = my.configuration->templates->template(.name = "$(my.filename).gsl")
+    define my.template = my.configuration->templates->template(.name = my.id)
 
     if (!defined(my.template))
         abort "Generator configuration missing."
@@ -271,6 +272,6 @@ jobs:
 # Execution
 ###############################################################################
 
-generate_guix_ensure_sdk_yml(configuration)
+generate_guix_ensure_sdk_yml(configuration, "$(script)")
 
 .endtemplate
