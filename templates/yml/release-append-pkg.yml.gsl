@@ -179,15 +179,16 @@ on:
         default: macos-latest
         required: false
 
-permissions:
-  contents: read
-
 jobs:
   stage:
     runs-on: ubuntu-latest
 
     outputs:
       version: ${{ steps.version.outputs.version }}
+
+    # required to read draft releases
+    permissions:
+      contents: write
 
     steps:
       - name: Compute version from tag
@@ -255,6 +256,9 @@ jobs:
 
     uses: $(workflow_uses("macos-pkgbuild", my.configuration))
 
+    permissions:
+      contents: read
+
     with:
       # input
       artifact-name: ${{ inputs.intermediate-artifact-name }}-staging-tree
@@ -276,6 +280,9 @@ jobs:
 
     uses: $(workflow_uses("sign-with-apple", my.configuration))
 
+    permissions:
+      contents: read
+
     secrets: inherit
 
     with:
@@ -296,6 +303,9 @@ jobs:
     needs: [ sign ]
 
     uses: $(workflow_uses("macos-staple", my.configuration))
+
+    permissions:
+      contents: read
 
     with:
       artifact-name: ${{ inputs.intermediate-artifact-name }}-signed
