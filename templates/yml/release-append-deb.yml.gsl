@@ -248,6 +248,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+.   if count(my.debian.entry) = 0
+.     abort "Expected members 'repository->package->debian->entry' but found none."
+.   endif
+.
 .   for my.debian.entry as _entry
           - architecture: "$(_entry.debarch)"
             baseline: "$(_entry.baseline)"
