@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 REM ###########################################################################
-REM  Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+REM  Copyright (c) 2014-2027 libbitcoin developers (see COPYING).
 REM
 REM  Generate libbitcoin-build artifacts from XML + GSL.
 REM
