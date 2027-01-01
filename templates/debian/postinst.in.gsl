@@ -1,0 +1,183 @@
+.template 0
+###############################################################################
+# Copyright (c) 2014-2026 libbitcoin developers (see COPYING).
+#
+# GSL generate libbitcoin postinst.in
+#
+# This is a code generator built using the iMatix GSL code generation
+# language. See https://github.com/imatix/gsl for details.
+###############################################################################
+
+# Note: expected context root libbitcoin-build/process directory
+[gsl].ignorecase = 0
+[gsl].shuffle = 0
+
+gsl from "../library/math.gsl"
+gsl from "../library/string.gsl"
+gsl from "../lib/xml.gsl"
+gsl from "../lib/debug.gsl"
+gsl from "../lib/filesystem.gsl"
+gsl from "../lib/output.gsl"
+gsl from "../lib/sh-output.gsl"
+gsl from "../lib/gnu-output.gsl"
+
+###############################################################################
+# Generation
+###############################################################################
+function generate_postinst_in(configuration)
+    define my.configuration = generate_postinst_in.configuration
+    require(my.configuration->templates, "templates", "resultpath")
+    define my.scriptname = "$(script)"
+    define my.template = my.configuration->templates->template(.name = "$(my.scriptname)")
+    define my.filename = left(my.scriptname, string.length(my.scriptname) - 4)
+
+    if !defined(my.template)
+        abort "Generator configuration missing."
+    endif
+
+    require(my.template, "template", "outpath")
+
+    for my.configuration.repository as _repository
+        if defined(_repository->package) & defined(_repository->package->debian)
+            define my.output_path = path_append(my.configuration->templates.resultpath, \
+                path_append(_repository.name, my.template.outpath))
+
+            define my.out_file = path_append(my.output_path, my.filename)
+            create_directory(my.output_path)
+            notify(my.out_file)
+            output(my.out_file)
+
+            emit_postinst_in(_repository, my.configuration, my.template)
+            close
+        endif
+    endfor
+endfunction
+
+###############################################################################
+# Functions
+###############################################################################
+
+###############################################################################
+# Generation
+###############################################################################
+.endtemplate
+.template 1
+.
+.macro emit_postinst_in(repository, configuration, meta)
+.   define my.repository = emit_postinst_in.repository
+.   define my.configuration = emit_postinst_in.configuration
+.   define my.meta = emit_postinst_in.meta
+.
+.   define my.package = my.repository->package
+.   define my.debian = my.package->debian
+.
+.   define my.registrar = my.configuration->registrar(this.id = "dependency", this)
+.   define my.github = my.registrar->dependency(this.name = my.repository.name, this)->github
+.
+.   define my.binary_name = my.repository->binary( \
+      is_defined_positive(this, "install"), this).output
+.
+.   copyleft(my.repository.name)
+.   shebang("sh")
+set -euo pipefail
+
+postinst_configure() {
+    DIRECTORY=/usr/lib/$(my.repository.name)
+    BASELINE=@BASELINE@
+.   if is_defined_positive(my.debian, "dispatch")
+
+    # dispatch from baseline
+    HARDWARE="\$("${DIRECTORY}/${BASELINE}" --hardware)" || {
+        echo "$(my.repository.name): failed to probe hardware with ${BASELINE}." >&2
+        exit 1
+    }
+
+    PLATFORM=\$(\\
+        printf '%s\\n' "${HARDWARE}" |\\
+        sed -n 's/^platform\\.*[[:space:]]*//p' |\\
+        head -n1\\
+    )
+
+    BUILD=\$(\\
+        printf '%s\\n' "${HARDWARE}" |\\
+        sed -n 's/^build\\.*[[:space:]]*//p' |\\
+       head -n1\\
+    )
+
+    if [ -z "${PLATFORM}" ]; then
+        echo "$(my.repository.name): --hardware did not report a platform binary." >&2
+        exit 1
+    fi
+
+    # Names may be printed with or without a path; keep basename only.
+    PLATFORM=\$(basename "${PLATFORM}")
+    BUILD=\$(basename "${BUILD:-${BASELINE}}")
+
+    if [ -x "${DIRECTORY}/${PLATFORM}" ]; then
+        VARIANT="${PLATFORM}"
+    elif [ -x "${DIRECTORY}/${BUILD}" ]; then
+        echo "$(my.repository.name): platform ${PLATFORM} not packaged; using ${BUILD}." >&2
+        VARIANT="${BUILD}"
+    else
+        echo "$(my.repository.name): neither (${PLATFORM}) nor build (${BUILD}) is packaged." >&2
+        exit 1
+    fi
+
+    ln -sf "${DIRECTORY}/${VARIANT}" /usr/bin/$(my.binary_name)
+    echo "$(my.repository.name): installed ${VARIANT} as /usr/bin/$(my.binary_name)."
+.   else
+    ln -sf "${DIRECTORY}/${BASELINE}" /usr/bin/$(my.binary_name)
+    echo "$(my.repository.name): installed ${BASELINE} as /usr/bin/$(my.binary_name)."
+.   endif
+.
+.   if defined(my.debian->service)
+.       define my.service = my.debian->service
+
+    # Create the service account and store directory, and load the service
+    # unit (not enabled).
+    if command -v systemd-sysusers > /dev/null; then
+        systemd-sysusers /usr/lib/sysusers.d/$(my.repository.name).conf
+    fi
+
+    if command -v systemd-tmpfiles > /dev/null; then
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/$(my.repository.name).conf || true
+    fi
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+    fi
+
+    if [ -f /etc/systemd/system/$(my.service.name).service ]; then
+.       for my.service.conflict as _conflict
+        echo "$(my.service.name): found /etc/systemd/system/$(_conflict.name).service (from '$(my.binary_name) -d true')." >&2
+        echo "$(my.service.name): it conflicts with $(my.service.name).service, run '$(my.binary_name) -d false' to remove it." >&2
+.       endfor
+    fi
+.   endif
+}
+
+case "$1" in
+    configure)
+        postinst_configure
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+    *)
+        echo "postinst called with unknown argument: $1" >&2
+        exit 1
+        ;;
+esac
+
+exit 0
+.
+.endmacro # emit_postinst_in
+.
+.endtemplate
+.template 0
+###############################################################################
+# Execution
+###############################################################################
+
+generate_postinst_in(configuration)
+
+.endtemplate

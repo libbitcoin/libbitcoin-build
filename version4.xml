@@ -498,6 +498,7 @@
         <known path="test/crypto/xsalsa20_poly1305.cpp" flag="Wstringop-overflow=" />
       </warnings>
 
+      <!--
       <entry>
         <linkflag value="-static-libstdc++ -static-libgcc" />
         <job name="cmake" config="release" link="static" release="true" basename="selector-linux-x64" host="x86_64-linux-gnu" symbols="false" />
@@ -523,6 +524,7 @@
       <entry>
         <job name="cmake" config="release" link="static" release="true" basename="selector-windows-arm64" host="aarch64-pc-windows-msvc" symbols="false" />
       </entry>
+      -->
 
       <entry image="windows-latest" platform="x64" version="vs2026" tests="*">
         <job name="msvc" configuration="StaticRelease" />
@@ -2385,7 +2387,25 @@
     description="Bitcoin Full Node and Query Server">
 
     <package>
-      <debian section="net" priority="optional">
+      <debian section="net" priority="optional" dispatch="true">
+        <entry baseline="bs-linux-x64" debarch="amd64" pattern="*x64*" />
+        <entry baseline="bs-linux-arm64" debarch="arm64" pattern="*arm64*" />
+        <service name="libbitcoin-server">
+          <conflict name="bs" />
+          <conffile path="/etc/libbitcoin-server/bs.cfg" />
+          <file permissions="0644"
+            origin="packaging/systemd/bs.cfg"
+            destination="etc/libbitcoin-server/bs.cfg" />
+          <file permissions="0644"
+            origin="packaging/systemd/libbitcoin-server.service"
+            destination="usr/lib/systemd/system/libbitcoin-server.service" />
+          <file permissions="0644"
+            origin="packaging/systemd/libbitcoin-server.sysusers"
+            destination="usr/lib/sysusers.d/libbitcoin-server.conf" />
+          <file permissions="0644"
+            origin="packaging/systemd/libbitcoin-server.tmpfiles"
+            destination="usr/lib/tmpfiles.d/libbitcoin-server.conf" />
+        </service>
         <description>Libbitcoin Server (bs) is a full bitcoin node and query server. The package contains processor variants of bs, and installation links the best variant the procesor suppors as /usr/bin/bs.</description>
       </debian>
     </package>
@@ -5257,16 +5277,9 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
 
     <!-- <template name="version-tag.yml.gsl" path="yml" outpath=".github/workflows" /> -->
     <!-- <template name="double-build.yml.gsl" path="yml" outpath=".github/workflows" /> -->
+    <template name="release-append-deb.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="release-append-pkg.yml.gsl" path="yml" outpath=".github/workflows" />
     <template name="release-build.yml.gsl" path="yml" outpath=".github/workflows">
-      <file source="github/version4/%repository%/packaging/debian/control.in"
-        destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/postinst.in"
-        destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/postrm"
-        destination=".github/packaging/debian" optional="true" />
-      <file source="github/version4/%repository%/packaging/debian/prerm"
-        destination=".github/packaging/debian" optional="true" />
       <file source="github/version4/%repository%/packaging/docker/Dockerfile"
         destination=".github/packaging/docker" optional="true" />
       <file source="github/version4/%repository%/packaging/docker/bs.cfg"
@@ -5327,14 +5340,6 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
         destination=".github/packaging/startos/startos/versions" optional="true" />
       <file source="github/version4/%repository%/packaging/startos/tsconfig.json"
         destination=".github/packaging/startos" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/bs.cfg"
-        destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.service"
-        destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.sysusers"
-        destination=".github/packaging/systemd" optional="true" />
-      <file source="github/version4/%repository%/packaging/systemd/libbitcoin-server.tmpfiles"
-        destination=".github/packaging/systemd" optional="true" />
       <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/data/bs/bs.cfg"
         destination=".github/packaging/umbrel/bitcoin-server/data/bs" optional="true" />
       <file source="github/version4/%repository%/packaging/umbrel/bitcoin-server/docker-compose.yml.in"
@@ -5721,11 +5726,17 @@ g and optimizations for size." hidden="false" display="*nix/GNU/Release/Static/S
       outpath="builds/gnu" />
 
     <!-- packaging -->
-    <!-- <template name="control.in.gsl"
-      path="debian"
-      outpath="packaging/debian" /> -->
-
+    <template name="control.in.gsl" path="debian" outpath="packaging/debian" />
+    <template name="postinst.in.gsl" path="debian" outpath="packaging/debian" />
+    <template name="postrm.gsl" path="debian" outpath="packaging/debian" />
+    <template name="prerm.gsl" path="debian" outpath="packaging/debian" />
   </templates>
+
+  <permissions>
+    <executable pattern="*.sh" />
+    <executable pattern="postrm" />
+    <executable pattern="prerm" />
+  </permissions>
 
   <files name="release-workflow">
     <file source="workflow/version4/actions/setup-guix/action.yml"

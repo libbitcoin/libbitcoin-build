@@ -45,28 +45,46 @@ do
     ${GSL} -script:\$generate ../$(configuration->templates.source)
 done
 
-.if (count(configuration->templates.template, ends_with(count.name, ".sh.gsl")) > 0)
-# Make generated scripts executable.
-modcount=0
-failcount=0
+.   if (defined(configuration->permissions) & \
+        count(configuration->permissions.executable) > 0)
+.
+MODCOUNT=0
+FAILCOUNT=0
 
-while IFS= read -r -d '' file; do
-    if chmod +x "${file}"; then
-        msg "${COLOR_GREEN}✓${COLOR_RESET} ${file}"
-        ((modcount += 1))
-    else
-        msg "${COLOR_RED}✗${COLOR_RESET} Failed: ${file}"
-        ((failcount += 1))
-    fi
-done < <(find ../output/version4 -name "*.sh" -type f -print0)
+PATTERNS_EXECUTABLE=(
+.       for configuration->permissions.executable as _executable
+    '$(_executable.pattern)'
+.       endfor
+)
 
-if [[ ${failcount} -eq 0 ]]; then
-    msg_success "Made ${modcount} files executable."
+if ((${#PATTERNS_EXECUTABLE[@]})); then
+    FIND_ARGS=(../output/version4 -type f '(')
+
+    for i in "${!PATTERNS_EXECUTABLE[@]}"; do
+        (( i > 0 )) && FIND_ARGS+=(-o)
+        FIND_ARGS+=(-name "${PATTERNS_EXECUTABLE[i]}")
+    done
+
+    FIND_ARGS+=(')' -print0)
+
+    while IFS= read -r -d '' FILE; do
+        if chmod +x "${FILE}"; then
+            msg "${COLOR_GREEN}✓${COLOR_RESET} ${FILE}"
+            ((MODCOUNT += 1))
+        else
+            msg "${COLOR_RED}✗${COLOR_RESET} Failed: ${FILE}"
+            ((FAILCOUNT += 1))
+        fi
+    done < <(find "${FIND_ARGS[@]}")
+fi
+
+if [[ ${FAILCOUNT} -eq 0 ]]; then
+    msg_success "Made ${MODCOUNT} files executable."
 else
-    msg_error "Failed modifying ${failcount} files."
+    msg_error "Failed modifying ${FAILCOUNT} files."
     exit 1
 fi
-.endif
+.   endif
 .endmacro generate_artifacts
 .endtemplate
 .template 0
