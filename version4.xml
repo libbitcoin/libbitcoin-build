@@ -2662,6 +2662,19 @@
         <job name="cmake" config="debug" link="dynamic" gate="true" />
       </entry>
 
+      <!-- linux x86_64 self-hosted -->
+      <entry image="ubuntu-self-hosted" fallback="ubuntu-26.04"
+        heartbeat="https://gist.githubusercontent.com/eynhaender/e6dab0a030369b022b3eab0efb26a2cd/raw/seen-predator">
+        <compiler lang="c" name="gcc" version="15" />
+        <compiler lang="cxx" name="g++" version="15" />
+        <package name="g++-15" />
+        <package name="gcc-15" />
+        <option name="gnu" value="--enable-isystem" />
+
+        <job name="gnu" config="release" link="static" gate="true" />
+        <job name="cmake" config="debug" link="dynamic" gate="true" />
+      </entry>
+
       <!-- clang -->
       <entry image="ubuntu-24.04">
 

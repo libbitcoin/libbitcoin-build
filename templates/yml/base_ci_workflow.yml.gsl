@@ -391,24 +391,30 @@ jobs:
 
     steps:
 .           if !(my.heartbeat = "")
-      - name: Resolve self-hosted runner
+      - name: Resolve self-hosted runners
         id: runner
         shell: bash
-        env:
-          # public file holding the unix time of the runner's last heartbeat
-          HEARTBEAT: "$(my.heartbeat)"
-
         run: |
           NOW=\$(date +%s)
-          # the query defeats the five minute cache of the raw file
-          SEEN=\$(curl -sSf -m 10 "${HEARTBEAT}?t=${NOW}" || true)
-          if [[ "${SEEN}" =~ ^[0-9]+$ ]] && (( NOW - SEEN < 300 )); then
-            STATE="online"
-          else
-            STATE="offline"
-          fi
-          echo "self-hosted=${STATE}" >> "$GITHUB_OUTPUT"
-          echo "self-hosted runner: ${STATE}" | tee -a "$GITHUB_STEP_SUMMARY"
+          ONLINE=""
+
+          # resolve <image> <public file holding the unix time of the runner's last heartbeat>
+          resolve()
+          {
+            # the query defeats the five minute cache of the raw file
+            local SEEN=\$(curl -sSf -m 10 "${2}?t=${NOW}" || true)
+            local STATE="offline"
+            if [[ "${SEEN}" =~ ^[0-9]+$ ]] && (( NOW - SEEN < 300 )); then
+              STATE="online"
+              ONLINE="${ONLINE} ${1}"
+            fi
+            echo "self-hosted runner ${1}: ${STATE}" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+
+.               for my.repository->ci.entry as _entry where defined(_entry.heartbeat)
+          resolve "$(_entry.image)" "$(_entry.heartbeat)"
+.               endfor
+          echo "self-hosted=${ONLINE}" >> "$GITHUB_OUTPUT"
 
 .           endif
       - name: Resolve refs / compute branch
@@ -814,7 +820,7 @@ jobs:
 .           endfor
 .       endfor
 
-    runs-on: ${{ matrix.fallback && needs.resolve.outputs.self-hosted != 'online' && matrix.fallback || matrix.image }}
+    runs-on: ${{ matrix.fallback && !contains(needs.resolve.outputs.self-hosted, matrix.image) && matrix.fallback || matrix.image }}
 .       if defined(my.job.container)
     container:
       image: $(my.job.container)
